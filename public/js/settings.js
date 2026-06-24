@@ -325,7 +325,6 @@
   function _appendCustomColorSwatchOnce(container, idField, hexField, defaultHex) {
     if (!container || !state.chromeDraft) return;
     var P = window.desktopChromePresets;
-    var draft = state.chromeDraft;
     var customId = P.CUSTOM_ID;
 
     var wrap = document.createElement('div');
@@ -336,7 +335,10 @@
     btn.className = 'chrome-swatch chrome-swatch--custom';
     btn.title = '사용자 지정 색';
     btn.setAttribute('aria-label', '사용자 지정 색');
-    var hx = P.normalizeHex6(draft[hexField] || defaultHex, defaultHex);
+    var hx = P.normalizeHex6(
+      state.chromeDraft[hexField] || defaultHex,
+      defaultHex,
+    );
     btn.style.setProperty('--chrome-custom-fill', hx);
 
     var input = document.createElement('input');
@@ -350,18 +352,26 @@
       input.click();
     });
 
-    function syncCustomFromPicker() {
-      draft[idField] = customId;
-      draft[hexField] = P.normalizeHex6(input.value, defaultHex);
-      btn.style.setProperty('--chrome-custom-fill', draft[hexField]);
+    function syncCustomFromPicker(shouldPersist) {
+      if (!state.chromeDraft) return;
+      state.chromeDraft[idField] = customId;
+      state.chromeDraft[hexField] = P.normalizeHex6(input.value, defaultHex);
+      btn.style.setProperty(
+        '--chrome-custom-fill',
+        state.chromeDraft[hexField],
+      );
       applyChromePreview();
+      if (shouldPersist) {
+        persistChrome();
+        _syncAllPaletteActive();
+      }
     }
 
-    input.addEventListener('input', function () { syncCustomFromPicker(); });
+    input.addEventListener('input', function () {
+      syncCustomFromPicker(true);
+    });
     input.addEventListener('change', function () {
-      syncCustomFromPicker();
-      persistChrome();
-      _syncAllPaletteActive();
+      syncCustomFromPicker(true);
     });
 
     wrap.appendChild(btn);
@@ -615,6 +625,7 @@
       vRatio: 16 / 9,
       imageDirty: false,
       cropDirty: false,
+      busy: false,
       blur: 0,
       brightness: 1,
       overlay: 0,
@@ -684,6 +695,27 @@
       if (slider && document.activeElement !== slider) {
         slider.value = String(bge.sizeFactor);
       }
+    }
+
+    function setBusy(busy) {
+      bge.busy = !!busy;
+      var modal = el('[data-bg-editor]');
+      var applyBtn = el('[data-action="bg-editor-apply"]');
+      var cancelBtn = el('[data-action="bg-editor-cancel"]');
+      var pickBtn = el('[data-action="bg-editor-pick"]');
+      if (modal) modal.setAttribute('data-busy', bge.busy ? '1' : '0');
+      if (applyBtn) {
+        if (!applyBtn.dataset.defaultLabel) {
+          applyBtn.dataset.defaultLabel = applyBtn.textContent || '완료';
+        }
+        applyBtn.disabled = bge.busy;
+        applyBtn.classList.toggle('is-loading', bge.busy);
+        applyBtn.textContent = bge.busy
+          ? '저장 중'
+          : applyBtn.dataset.defaultLabel;
+      }
+      if (cancelBtn) cancelBtn.disabled = bge.busy;
+      if (pickBtn) pickBtn.disabled = bge.busy;
     }
 
     function setSizeFactor(f, anchor) {
@@ -804,7 +836,7 @@
       });
 
       bge.keyHandler = function (ev) {
-        if (ev.key === 'Escape') close(false);
+        if (ev.key === 'Escape' && !bge.busy) close(false);
       };
       window.addEventListener('keydown', bge.keyHandler);
       window.addEventListener('resize', onResize);
@@ -846,24 +878,69 @@
     }
 
     function onPointerDown(e) {
+      if (bge.busy) return;
       var rect = el('[data-bg-editor-crop-rect]');
+      var handle = e.target.closest('[data-bg-editor-crop-handle]');
       rect.setAttribute('data-dragging', '1');
       rect.setPointerCapture && rect.setPointerCapture(e.pointerId);
-      bge.drag = {
-        sx: e.clientX,
-        sy: e.clientY,
-        baseRx: bge.rx,
-        baseRy: bge.ry,
-      };
+      e.preventDefault();
+      if (handle && rect.contains(handle)) {
+        bge.drag = {
+          mode: 'resize',
+          centerX: bge.rx + bge.rw / 2,
+          centerY: bge.ry + bge.rh / 2,
+        };
+      } else {
+        bge.drag = {
+          mode: 'move',
+          sx: e.clientX,
+          sy: e.clientY,
+          baseRx: bge.rx,
+          baseRy: bge.ry,
+        };
+      }
     }
 
     function onPointerMove(e) {
       if (!bge.drag) return;
-      bge.rx = bge.drag.baseRx + (e.clientX - bge.drag.sx);
-      bge.ry = bge.drag.baseRy + (e.clientY - bge.drag.sy);
+      if (bge.drag.mode === 'resize') {
+        resizeFromPointer(e);
+      } else {
+        bge.rx = bge.drag.baseRx + (e.clientX - bge.drag.sx);
+        bge.ry = bge.drag.baseRy + (e.clientY - bge.drag.sy);
+        clampRect();
+        applyRect();
+      }
+      bge.cropDirty = true;
+    }
+
+    function resizeFromPointer(e) {
+      var stage = el('[data-bg-editor-stage]');
+      var stageRect = stage.getBoundingClientRect();
+      var px = clamp(e.clientX - stageRect.left, 0, bge.sw);
+      var py = clamp(e.clientY - stageRect.top, 0, bge.sh);
+      var cx = bge.drag.centerX;
+      var cy = bge.drag.centerY;
+      var desiredW = Math.max(
+        Math.abs(px - cx) * 2,
+        Math.abs(py - cy) * 2 * bge.vRatio,
+      );
+      var maxByCenter = Math.min(
+        cx * 2,
+        (bge.sw - cx) * 2,
+        cy * 2 * bge.vRatio,
+        (bge.sh - cy) * 2 * bge.vRatio,
+        bge.rectMaxW,
+      );
+      var maxW = Math.max(bge.rectMinW, maxByCenter);
+      bge.rw = clamp(desiredW, bge.rectMinW, maxW);
+      bge.rh = bge.rw / bge.vRatio;
+      bge.rx = cx - bge.rw / 2;
+      bge.ry = cy - bge.rh / 2;
+      bge.sizeFactor = clamp(bge.rw / bge.rectMaxW, 0.2, 1);
       clampRect();
       applyRect();
-      bge.cropDirty = true;
+      updateSizeUI();
     }
 
     function onPointerUp() {
@@ -914,6 +991,7 @@
       el('[data-bg-editor-blur]').value = String(bge.blur);
       el('[data-bg-editor-brightness]').value = String(bge.brightness);
       el('[data-bg-editor-overlay]').value = String(bge.overlay);
+      setBusy(false);
       var modal = el('[data-bg-editor]');
       modal.hidden = false;
       modal.setAttribute('aria-hidden', 'false');
@@ -940,7 +1018,9 @@
     function openExisting(onClose) {
       if (bge.open) return;
       var url =
-        state.user && state.user.backgroundUrl ? state.user.backgroundUrl : '';
+        state.user && (state.user.backgroundOriginalUrl || state.user.backgroundUrl)
+          ? state.user.backgroundOriginalUrl || state.user.backgroundUrl
+          : '';
       if (!url) return;
       bge.open = true;
       bge.fileForUpload = null;
@@ -980,6 +1060,7 @@
       bge.fileForUpload = null;
       bge.imageDirty = false;
       bge.cropDirty = false;
+      setBusy(false);
       bge.onClose = null;
       if (cb) cb(applied);
     }
@@ -1052,8 +1133,21 @@
       });
     }
 
+    function getOriginalDataUrlForSave() {
+      if (bge.fileForUpload) {
+        return blobToDataUrl(bge.fileForUpload);
+      }
+      var user = state.user || {};
+      if (!user.backgroundOriginalUrl && user.backgroundUrl) {
+        var url = String(user.backgroundUrl || '');
+        if (url.indexOf('data:') === 0) return Promise.resolve(url);
+      }
+      return Promise.resolve('');
+    }
+
     function apply() {
-      if (!bge.open || !bge.img || !bge.iw) return;
+      if (!bge.open || !bge.img || !bge.iw || bge.busy) return;
+      setBusy(true);
       var effectsPatch = {
         backgroundBlur: bge.blur,
         backgroundBrightness: bge.brightness,
@@ -1062,17 +1156,19 @@
       var needsUpload = bge.imageDirty || bge.cropDirty;
 
       if (!needsUpload) {
+        toast('저장 중...');
         // 효과만 바뀐 경우: 업로드 없이 settings 만 저장
-        toast('저장 중…');
         // 로컬 즉시 반영 후 서버 백업. 응답을 기다려 화면을 다시 그리지 않는다.
         window.boot.mutateUser(effectsPatch, { revalidate: false });
         state.user = Object.assign({}, state.user || {}, effectsPatch);
         if (window.background) window.background.sync(state.user);
-        toast('적용했어요');
-        close(true);
         window.api.updateUserSettings(effectsPatch).then(
-          function () {},
+          function () {
+            toast('적용되었어요');
+            close(true);
+          },
           function (err) {
+            setBusy(false);
             toast('실패: ' + ((err && err.message) || ''), true);
           },
         );
@@ -1082,7 +1178,7 @@
       var fileName = bge.fileForUpload
         ? bge.fileForUpload.name
         : 'background';
-      toast('업로드 중…');
+      toast('저장 중...');
       renderCroppedDataUrl()
         .then(function (dataUrl) {
           // 잘린 결과를 메인 배경에 즉시 미리보기
@@ -1094,10 +1190,17 @@
               overlay: bge.overlay,
             });
           }
-          return Promise.all([
-            window.api.uploadBackground(dataUrl, fileName),
-            window.api.updateUserSettings(effectsPatch),
-          ]);
+          return getOriginalDataUrlForSave().then(function (originalDataUrl) {
+            return Promise.all([
+              window.api.uploadBackground({
+                dataUrl: dataUrl,
+                name: fileName,
+                originalDataUrl: originalDataUrl,
+                originalName: fileName,
+              }),
+              window.api.updateUserSettings(effectsPatch),
+            ]);
+          });
         })
         .then(
           function (results) {
@@ -1105,12 +1208,16 @@
             var merged = Object.assign({}, state.user || {}, effectsPatch, {
               backgroundFileId: res.fileId,
               backgroundUrl: res.url,
+              backgroundOriginalFileId: res.originalFileId || '',
+              backgroundOriginalUrl: res.originalUrl || '',
             });
             if (window.background) window.background.sync(merged);
             window.boot.mutateUser(
               {
                 backgroundFileId: res.fileId,
                 backgroundUrl: res.url,
+                backgroundOriginalFileId: res.originalFileId || '',
+                backgroundOriginalUrl: res.originalUrl || '',
                 backgroundBlur: bge.blur,
                 backgroundBrightness: bge.brightness,
                 backgroundOverlay: bge.overlay,
@@ -1123,6 +1230,7 @@
             close(true);
           },
           function (err) {
+            setBusy(false);
             toast(
               '업로드 실패: ' + ((err && err.message) || '알 수 없는 오류'),
               true,
@@ -1134,6 +1242,7 @@
     document.addEventListener('click', function (e) {
       if (!bge.open) return;
       if (e.target.closest('[data-action="bg-editor-cancel"]')) {
+        if (bge.busy) return;
         close(false);
         return;
       }
@@ -1142,6 +1251,7 @@
         return;
       }
       if (e.target.closest('[data-action="bg-editor-pick"]')) {
+        if (bge.busy) return;
         var input = $('[data-bg-file]');
         if (input) input.click();
       }
@@ -1179,6 +1289,8 @@
                 {
                   backgroundFileId: '',
                   backgroundUrl: '',
+                  backgroundOriginalFileId: '',
+                  backgroundOriginalUrl: '',
                 },
                 { revalidate: false },
               );
@@ -1187,12 +1299,16 @@
                   Object.assign({}, state.user || {}, {
                     backgroundFileId: '',
                     backgroundUrl: '',
+                    backgroundOriginalFileId: '',
+                    backgroundOriginalUrl: '',
                   }),
                 );
               }
               state.user = Object.assign({}, state.user || {}, {
                 backgroundFileId: '',
                 backgroundUrl: '',
+                backgroundOriginalFileId: '',
+                backgroundOriginalUrl: '',
               });
               renderBackgroundUI(state.user);
               toast('배경 이미지를 제거했어요');
@@ -1407,6 +1523,10 @@
           return window.api.uploadBackground({
             dataUrl: bg.dataUrl,
             name:
+              (typeof bg.fileName === 'string' && bg.fileName) ||
+              'imported-background.png',
+            originalDataUrl: bg.dataUrl,
+            originalName:
               (typeof bg.fileName === 'string' && bg.fileName) ||
               'imported-background.png',
           });

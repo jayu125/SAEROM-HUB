@@ -104,8 +104,17 @@
       return call('setWidgetVisibility', [widgetId, visible]);
     },
 
-    uploadBackground: function (dataUrl, name) {
-      return call('uploadBackground', [{ dataUrl: dataUrl, name: name || '' }]);
+    uploadBackground: function (dataUrl, name, originalDataUrl) {
+      if (dataUrl && typeof dataUrl === 'object') {
+        return call('uploadBackground', [dataUrl]);
+      }
+      return call('uploadBackground', [
+        {
+          dataUrl: dataUrl,
+          name: name || '',
+          originalDataUrl: originalDataUrl || '',
+        },
+      ]);
     },
     removeBackground: function () {
       return call('removeBackground');

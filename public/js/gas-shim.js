@@ -144,6 +144,7 @@
           onboarded: true,
           theme: 'dark',
           backgroundFileId: '',
+          backgroundOriginalFileId: '',
           backgroundBlur: 0,
           backgroundBrightness: 1,
           backgroundOverlay: 0,
@@ -447,6 +448,7 @@
         onboarded: patch.onboarded === true,
         theme: patch.theme || 'light',
         backgroundFileId: patch.backgroundFileId || '',
+        backgroundOriginalFileId: patch.backgroundOriginalFileId || '',
         backgroundBlur: Number.isFinite(patch.backgroundBlur) ? patch.backgroundBlur : 0,
         backgroundBrightness: Number.isFinite(patch.backgroundBrightness) ? patch.backgroundBrightness : 1,
         backgroundOverlay: Number.isFinite(patch.backgroundOverlay) ? patch.backgroundOverlay : 0,
@@ -473,6 +475,8 @@
     var isAdmin = ADMIN_EMAILS.indexOf(email) !== -1;
     var bgFileId = row.backgroundFileId || '';
     var bg = bgFileId && store.backgrounds ? store.backgrounds[bgFileId] : null;
+    var originalFileId = row.backgroundOriginalFileId || '';
+    var originalBg = originalFileId && store.backgrounds ? store.backgrounds[originalFileId] : null;
     return {
       email: email,
       displayName: row.displayName || email,
@@ -482,6 +486,8 @@
       theme: row.theme || 'light',
       backgroundFileId: bgFileId,
       backgroundUrl: bg && bg.dataUrl ? bg.dataUrl : '',
+      backgroundOriginalFileId: originalFileId,
+      backgroundOriginalUrl: originalBg && originalBg.dataUrl ? originalBg.dataUrl : '',
       backgroundBlur: Number.isFinite(row.backgroundBlur) ? row.backgroundBlur : 0,
       backgroundBrightness: Number.isFinite(row.backgroundBrightness) ? row.backgroundBrightness : 1,
       backgroundOverlay: Number.isFinite(row.backgroundOverlay) ? row.backgroundOverlay : 0,
@@ -759,7 +765,7 @@
       return withStore(function (store) {
         patch = patch || {};
         var safe = {};
-        ['displayName', 'theme', 'backgroundFileId', 'desktopGridW', 'desktopGridH', 'desktopPageCount', 'desktopPageGap'].forEach(function (k) {
+        ['displayName', 'theme', 'backgroundFileId', 'backgroundOriginalFileId', 'desktopGridW', 'desktopGridH', 'desktopPageCount', 'desktopPageGap'].forEach(function (k) {
           if (k in patch) safe[k] = patch[k];
         });
         if ('backgroundBlur' in patch) safe.backgroundBlur = clampFloat(patch.backgroundBlur, 0, 30, 0);
@@ -787,6 +793,7 @@
           displayName: initial.displayName,
           theme: initial.theme,
           backgroundFileId: initial.backgroundFileId,
+          backgroundOriginalFileId: initial.backgroundOriginalFileId,
           onboarded: true,
         });
         return currentUserFromStore(store);
@@ -950,13 +957,42 @@
           createdAt: nowIso(),
         };
         var prev = getUserRow(store, currentEmail());
+        var originalFileId = prev && prev.backgroundOriginalFileId ? prev.backgroundOriginalFileId : '';
+        var originalDataUrl = String(input.originalDataUrl || '');
+        if (originalDataUrl) {
+          var originalMeta = dataUrlMeta(originalDataUrl);
+          originalFileId = randomId('bg_src_');
+          store.backgrounds[originalFileId] = {
+            fileId: originalFileId,
+            dataUrl: originalDataUrl,
+            name: String(input.originalName || input.name || 'background-original'),
+            contentType: originalMeta.mimeType,
+            size: originalMeta.size,
+            createdAt: nowIso(),
+          };
+          if (
+            prev &&
+            prev.backgroundOriginalFileId &&
+            prev.backgroundOriginalFileId !== originalFileId
+          ) {
+            delete store.backgrounds[prev.backgroundOriginalFileId];
+          }
+        }
         if (prev && prev.backgroundFileId && prev.backgroundFileId !== fileId) {
           delete store.backgrounds[prev.backgroundFileId];
         }
-        upsertUser(store, currentEmail(), { backgroundFileId: fileId });
+        upsertUser(store, currentEmail(), {
+          backgroundFileId: fileId,
+          backgroundOriginalFileId: originalFileId,
+        });
         return {
           fileId: fileId,
           url: dataUrl,
+          originalFileId: originalFileId,
+          originalUrl:
+            originalFileId && store.backgrounds[originalFileId]
+              ? store.backgrounds[originalFileId].dataUrl
+              : '',
           contentType: meta.mimeType,
           size: meta.size,
           user: currentUserFromStore(store),
@@ -967,7 +1003,11 @@
       return withStore(function (store) {
         var row = getUserRow(store, currentEmail());
         if (row && row.backgroundFileId) delete store.backgrounds[row.backgroundFileId];
-        upsertUser(store, currentEmail(), { backgroundFileId: '' });
+        if (row && row.backgroundOriginalFileId) delete store.backgrounds[row.backgroundOriginalFileId];
+        upsertUser(store, currentEmail(), {
+          backgroundFileId: '',
+          backgroundOriginalFileId: '',
+        });
         return { user: currentUserFromStore(store) };
       });
     },

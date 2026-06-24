@@ -668,15 +668,29 @@
   position: absolute;
   /* left/top/width/height 는 JS 에서 px 단위로 설정 */
   box-sizing: border-box;
-  border: 2px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.96);
   box-shadow:
-    0 0 0 9999px rgba(0, 0, 0, 0.58),
-    0 0 12px rgba(0, 0, 0, 0.4);
+    0 0 0 9999px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 8px 24px rgba(0, 0, 0, 0.32);
   cursor: grab;
   overflow: hidden;
 }
 .bg-editor__crop-rect[data-dragging='1'] {
   cursor: grabbing;
+}
+
+.bg-editor__crop-rect::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.72) calc(33.333% - 0.5px), rgba(255, 255, 255, 0.72) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px)),
+    linear-gradient(to right, transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.72) calc(66.666% - 0.5px), rgba(255, 255, 255, 0.72) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(33.333% - 0.5px), rgba(255, 255, 255, 0.72) calc(33.333% - 0.5px), rgba(255, 255, 255, 0.72) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(66.666% - 0.5px), rgba(255, 255, 255, 0.72) calc(66.666% - 0.5px), rgba(255, 255, 255, 0.72) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px));
 }
 
 /* 사각형 안쪽 미리보기: 같은 이미지를 background-image 로 깔고 filter 적용.
@@ -698,6 +712,75 @@
   inset: 0;
   background: rgba(0, 0, 0, var(--bge-overlay, 0));
   pointer-events: none;
+}
+
+.bg-editor__crop-handle {
+  position: absolute;
+  z-index: 4;
+  width: 22px;
+  height: 22px;
+  pointer-events: auto;
+}
+
+.bg-editor__crop-handle::before {
+  content: '';
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: rgba(255, 255, 255, 0.98);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.45));
+}
+
+.bg-editor__crop-handle--nw {
+  left: -7px;
+  top: -7px;
+  cursor: nwse-resize;
+}
+
+.bg-editor__crop-handle--ne {
+  right: -7px;
+  top: -7px;
+  cursor: nesw-resize;
+}
+
+.bg-editor__crop-handle--sw {
+  left: -7px;
+  bottom: -7px;
+  cursor: nesw-resize;
+}
+
+.bg-editor__crop-handle--se {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+
+.bg-editor__crop-handle--nw::before {
+  left: 7px;
+  top: 7px;
+  border-left: 2px solid;
+  border-top: 2px solid;
+}
+
+.bg-editor__crop-handle--ne::before {
+  right: 7px;
+  top: 7px;
+  border-right: 2px solid;
+  border-top: 2px solid;
+}
+
+.bg-editor__crop-handle--sw::before {
+  left: 7px;
+  bottom: 7px;
+  border-left: 2px solid;
+  border-bottom: 2px solid;
+}
+
+.bg-editor__crop-handle--se::before {
+  right: 7px;
+  bottom: 7px;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
 }
 
 .bg-editor__stage-hint {
@@ -742,6 +825,30 @@
   gap: 8px;
   padding: 14px 20px;
   border-top: 1px solid var(--border);
+}
+
+[data-action='bg-editor-apply'].is-loading {
+  min-width: 76px;
+  pointer-events: none;
+}
+
+[data-action='bg-editor-apply'].is-loading::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-right: 8px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  border-top-color: #fff;
+  vertical-align: -2px;
+  animation: bg-editor-spin 0.75s linear infinite;
+}
+
+@keyframes bg-editor-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* range input 미니멀 스타일 */

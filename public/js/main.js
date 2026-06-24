@@ -2744,14 +2744,22 @@
   }
 
   var editEntryTransitionTimer = null;
+  var editExitTransitionTimer = null;
 
   function clearEditEntryTransition() {
     if (editEntryTransitionTimer) {
       clearTimeout(editEntryTransitionTimer);
       editEntryTransitionTimer = null;
     }
+    if (editExitTransitionTimer) {
+      clearTimeout(editExitTransitionTimer);
+      editExitTransitionTimer = null;
+    }
     var desktop = $('[data-desktop]');
-    if (desktop) desktop.classList.remove('desktop--edit-entering');
+    if (desktop) {
+      desktop.classList.remove('desktop--edit-entering');
+      desktop.classList.remove('desktop--edit-exiting');
+    }
   }
 
   function startEditEntryTransition() {
@@ -2767,6 +2775,15 @@
   }
 
   function startEditExitTransition() {
+    var desktop = $('[data-desktop]');
+    if (!desktop) return;
+    if (editExitTransitionTimer) clearTimeout(editExitTransitionTimer);
+    desktop.classList.add('desktop--edit-exiting');
+    void desktop.offsetWidth;
+    editExitTransitionTimer = setTimeout(function () {
+      editExitTransitionTimer = null;
+      desktop.classList.remove('desktop--edit-exiting');
+    }, 260);
     startEditEntryTransition();
   }
 
