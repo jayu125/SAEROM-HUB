@@ -1,0 +1,1673 @@
+/* ============================================================
+ * 메인 페이지: 하단 테스크바 + 데스크톱 캔버스
+ * ============================================================ */
+
+.taskbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 90;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 12px var(--taskbar-gap);
+  box-sizing: border-box;
+}
+
+.taskbar__dock {
+  /* 편집 모드: 대칭 ease-in-out보다 빠른 출발 + 길게 이어지는 감속으로 모션감 */
+  --taskbar-edit-duration: 0.56s;
+  --taskbar-edit-ease: cubic-bezier(0.22, 1, 0.34, 1);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 18px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: var(--taskbar-min-h);
+  padding: 8px 12px 8px 14px;
+  border-radius: calc(var(--radius-lg) * 1.5);
+  background:
+    linear-gradient(var(--taskbar-dock-overlay), var(--taskbar-dock-overlay)),
+    var(--taskbar-dock-glass);
+  backdrop-filter: blur(var(--taskbar-dock-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--taskbar-dock-blur)) saturate(145%);
+  border: none;
+  box-shadow: none;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  transition:
+    max-width var(--taskbar-edit-duration) var(--taskbar-edit-ease),
+    padding var(--taskbar-edit-duration) var(--taskbar-edit-ease);
+}
+
+.taskbar__dock::-webkit-scrollbar {
+  display: none;
+}
+
+.page:has(.desktop.desktop--editing) .taskbar__dock {
+  max-width: min(1000px, calc(100vw - 20px));
+  padding: 8px 28px;
+}
+
+/*
+ * 편집 도구 줄: 폭·불투명도 전환을 도크와 동일 타이밍으로 맞춤 (ease-out 계열).
+ */
+.taskbar__cluster--edit-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 0;
+  max-width: 0;
+  min-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  transition:
+    max-width var(--taskbar-edit-duration) var(--taskbar-edit-ease),
+    opacity var(--taskbar-edit-duration) var(--taskbar-edit-ease),
+    gap var(--taskbar-edit-duration) var(--taskbar-edit-ease),
+    padding var(--taskbar-edit-duration) var(--taskbar-edit-ease);
+}
+
+.page:has(.desktop.desktop--editing) .taskbar__cluster--edit-actions {
+  max-width: min(560px, 78vw);
+  opacity: 1;
+  gap: 9px;
+  pointer-events: auto;
+}
+
+.taskbar__start {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.taskbar__user {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  border: none;
+  font-size: 13px;
+  min-width: 0;
+  transition: background var(--duration-fast) var(--ease-smooth);
+}
+
+.taskbar__user:hover {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.taskbar__user-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.taskbar__user-meta {
+  line-height: 1.15;
+}
+
+.taskbar__user-meta [data-user-name] {
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.taskbar__email {
+  font-size: 10px;
+}
+
+.taskbar__end {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 9px;
+  min-width: max-content;
+}
+
+.taskbar__cluster {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  gap: 9px;
+}
+
+.taskbar__cluster[hidden] {
+  display: none !important;
+}
+
+.taskbar__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  flex-shrink: 0;
+  transition:
+    background var(--duration-fast) var(--ease-smooth),
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.taskbar__icon-btn:hover {
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+
+.taskbar__icon-btn:active {
+  transform: scale(0.94);
+}
+
+.taskbar__icon-btn:focus,
+.taskbar__icon-btn:focus-visible {
+  outline: none;
+}
+
+.taskbar__icon-btn svg {
+  flex-shrink: 0;
+}
+
+.taskbar__icon-btn--primary {
+  border: none;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 88%, #303050),
+    #6f86ff
+  );
+  color: #fff;
+}
+
+.taskbar__icon-btn--primary:hover {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--accent) 88%, #303050),
+    #6f86ff
+  );
+  filter: brightness(1.09);
+}
+
+.taskbar__icon-btn--danger {
+  border: none;
+  background: rgba(255, 70, 100, 0.14);
+  color: #ffb8c8;
+}
+
+.taskbar__icon-btn--danger:hover {
+  background: rgba(255, 70, 100, 0.3);
+}
+
+:root[data-theme='light'] .taskbar__icon-btn--danger {
+  color: #b91c3c;
+}
+
+.taskbar .selection-badge {
+  margin-right: 2px;
+  background: transparent;
+  border: none;
+}
+
+.taskbar__spacing-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.spacing-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  z-index: 5;
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 32px));
+  padding: 14px 16px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition:
+    opacity var(--duration-base) var(--ease-smooth),
+    transform var(--duration-base) var(--ease-spring),
+    visibility var(--duration-base);
+}
+
+.spacing-popover.spacing-popover--open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.spacing-popover__title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.spacing-popover__hint {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.spacing-popover__fields {
+  display: grid;
+  gap: 14px;
+}
+
+.spacing-popover__label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.spacing-popover__label span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-strong);
+}
+
+.spacing-popover__field input[type='range'] {
+  display: block;
+  width: 100%;
+  accent-color: var(--accent, #8a8cff);
+}
+
+/* ---------- 설정·관리자 등 서브페이지 상단 바 ---------- */
+
+.page > .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 22px;
+  background: rgba(10, 13, 26, 0.72);
+  backdrop-filter: blur(var(--blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.page:has(.settings-page) > .app-header,
+.page:has(.admin-page) > .app-header {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+.app-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.app-header__spacer {
+  flex: 1;
+  min-width: 8px;
+}
+
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.page > .app-header .btn {
+  flex-shrink: 0;
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.page > .app-header .app-header__actions .admin-user-email {
+  margin-right: 0;
+}
+
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6f86ff, #ff6ec4);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.user-role {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  background: rgba(138, 140, 255, 0.18);
+  color: var(--accent-strong);
+}
+
+.user-role--admin {
+  background: rgba(255, 107, 138, 0.18);
+  color: #ffaabd;
+}
+
+/* ---------- 데스크톱 영역 ---------- */
+
+.desktop {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.announcement {
+  margin: 16px 24px 0;
+  padding: 12px 18px;
+  border-radius: calc(var(--radius-lg) * 1.5);
+  background:
+    linear-gradient(var(--taskbar-dock-overlay), var(--taskbar-dock-overlay)),
+    var(--taskbar-dock-glass);
+  backdrop-filter: blur(var(--taskbar-dock-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--taskbar-dock-blur)) saturate(145%);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  color: var(--fg);
+  font-size: 14px;
+  text-align: center;
+}
+
+/*
+ * 레이아웃 편집 모드: 테스크바·앱·위젯은 선명, 나머지(공지·캔버스 배경·바깥 여백)는 흐림 느낌.
+ * 성능: viewport 전체가 아닌 main.desktop 내부에 backdrop-filter 한 겹만 사용.
+ */
+.desktop.desktop--editing {
+  position: relative;
+  isolation: isolate;
+  overflow-x: auto;
+}
+
+body:has(.desktop.desktop--editing)::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(6, 8, 18, 0.26);
+  /* Diagnostic: edit overlay blur disabled for performance test.
+     Restore with:
+     backdrop-filter: blur(12px) saturate(118%);
+     -webkit-backdrop-filter: blur(12px) saturate(118%); */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body[data-bg='1']:has(.desktop.desktop--editing)::before {
+  background: rgba(6, 8, 18, 0.42);
+}
+
+body:has(.desktop.desktop--editing) .page {
+  position: relative;
+  z-index: 1;
+}
+
+.desktop.desktop--editing::before {
+  content: none;
+}
+
+.desktop.desktop--editing > .announcement {
+  position: relative;
+  z-index: 1;
+  opacity: 0.42;
+}
+
+.desktop.desktop--editing > .desktop__canvas {
+  position: relative;
+  z-index: 1;
+}
+
+/* 격자 면 추가 딤 — backdrop 중첩 없음(비용 절감) */
+.desktop.desktop--editing .desktop__canvas::before {
+  content: none;
+}
+
+.desktop.desktop--editing .desktop__canvas > .desktop-item {
+  z-index: 2;
+}
+
+.desktop.desktop--editing .desktop__canvas > .desktop-item[data-item-id='search'] {
+  overflow: visible;
+}
+
+.desktop.desktop--editing .desktop__canvas > .desktop-item[data-item-id='search']:focus-within {
+  z-index: 52;
+}
+
+.desktop.desktop--editing .desktop__canvas > .desktop-item.desktop-item--selected {
+  z-index: 4;
+}
+
+.desktop.desktop--editing .desktop__canvas > .desktop-item.desktop-item--dragging {
+  z-index: 10001;
+}
+
+.desktop.desktop--editing .desktop__canvas > .desktop__empty {
+  z-index: 2;
+}
+
+.desktop.desktop--editing .desktop__canvas > .marquee {
+  z-index: 5;
+}
+
+.desktop.desktop--editing .desktop__canvas > .drop-indicator {
+  z-index: 6;
+}
+
+/* 드래그로 캔버스 밖에 놓으면 삭제 — 바깥 영역 붉게 강조 (본 레이어는 JS로 clip-path) */
+.desktop-drag-delete-shade {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  box-sizing: border-box;
+  z-index: 10000;
+  pointer-events: none;
+  background: transparent;
+  opacity: 0;
+  transition: opacity 150ms var(--ease-smooth);
+}
+
+.desktop-drag-delete-shade--show {
+  opacity: 1;
+}
+
+.desktop-drag-delete-zone {
+  position: absolute;
+  background: rgba(255, 42, 68, 0.3);
+}
+
+:root[data-theme='light'] .desktop-drag-delete-zone {
+  background: rgba(215, 52, 72, 0.24);
+}
+
+html.desktop-drag-scroll-lock,
+html.desktop-drag-scroll-lock body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+html.desktop-drag-scroll-lock body {
+  touch-action: none;
+}
+
+:root[data-theme='light'] body:has(.desktop.desktop--editing)::before {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+:root[data-theme='light'] .desktop.desktop--editing > .announcement {
+  opacity: 0.36;
+}
+
+:root[data-theme='light'] .desktop.desktop--editing .desktop__canvas::before {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.desktop__canvas {
+  position: relative;
+  flex: 1;
+  /* 좁은 뷰에서는 여백을 줄이고, 세로는 보이는 높이에 맞춰 최소 높이를 잡음 (주소창 변화 대비 dvh) */
+  margin: clamp(10px, 2vw, 16px) clamp(12px, 3vw, 24px) clamp(14px, 2.5vw, 24px);
+  min-height: min(520px, max(320px, calc(100dvh - var(--desktop-bottom-clearance) - 80px)));
+  border-radius: var(--radius-lg);
+  /* 그리드 가이드: 칸 크기는 JS가 --grid-cell-w/h 로 설정 */
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: var(--grid-cell-w, 112px) var(--grid-cell-h, 120px);
+  background-position: var(--canvas-grid-pad-x, 8px) 8px;
+  overflow: visible;
+}
+
+/* ---------- 페이지(바탕화면 분할) 시각 요소 ----------
+ * 평상 모드에서는 페이지 구분을 일절 강조하지 않는다.
+ * 페이지 간격이 0이면 페이지가 시각적으로 완전히 이어 보이도록 헤더/배경을 모두 숨긴다.
+ * 편집 모드에서만 페이지 경계가 드러난다. */
+
+.desktop__page-bg {
+  position: absolute;
+  pointer-events: none;
+  display: none;
+  border-radius: var(--radius-md);
+  z-index: 0;
+}
+
+.desktop__page-header {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: var(--fg-dim);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.desktop__page-label {
+  font-weight: 500;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.desktop__page-delete {
+  pointer-events: auto;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--duration-base) var(--ease-smooth);
+}
+
+.desktop__page-delete:hover {
+  background: rgba(255, 84, 96, 0.18);
+  color: var(--fg);
+}
+
+/* 편집 모드 진입 시 페이지 경계와 라벨을 보여준다. */
+.desktop.desktop--editing .desktop__page-bg {
+  display: block;
+  background:
+    radial-gradient(rgba(138, 140, 255, 0.22) 1px, transparent 1px),
+    rgba(255, 255, 255, 0.055);
+  background-size: var(--grid-cell-w, 112px) var(--grid-cell-h, 120px), auto;
+  background-position: 0 0, 0 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  z-index: 1;
+}
+
+:root[data-theme='light'] .desktop.desktop--editing .desktop__page-bg {
+  background:
+    radial-gradient(rgba(99, 102, 241, 0.24) 1px, transparent 1px),
+    rgba(0, 0, 0, 0.055);
+  background-size: var(--grid-cell-w, 112px) var(--grid-cell-h, 120px), auto;
+  background-position: 0 0, 0 0;
+  border-color: rgba(0, 0, 0, 0.12);
+}
+
+.desktop.desktop--editing .desktop__page-header {
+  display: flex;
+}
+
+/* 편집 모드 하단 + 페이지 추가 버튼 */
+.desktop__page-add {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fg-dim);
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  z-index: 1;
+  transition: background-color var(--duration-base) var(--ease-smooth),
+    color var(--duration-base) var(--ease-smooth),
+    border-color var(--duration-base) var(--ease-smooth);
+}
+
+:root[data-theme='light'] .desktop__page-add {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.22);
+}
+
+.desktop.desktop--editing .desktop__page-add {
+  display: flex;
+}
+
+.desktop__page-add:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--fg);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+:root[data-theme='light'] .desktop__page-add:hover {
+  background: rgba(0, 0, 0, 0.07);
+  border-color: rgba(0, 0, 0, 0.35);
+}
+
+.desktop__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg-dim);
+  font-size: 13px;
+}
+
+.desktop__empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+  font-size: 14px;
+  text-align: center;
+  padding: 24px;
+}
+
+/* ---------- 캔버스 위 아이템 (공통) ---------- */
+
+.desktop-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* 위치는 --pos 커스텀 프로퍼티로 분리해 흔들림 애니메이션(rotate)과 합성 가능하게 한다. */
+  --pos: translate3d(0, 0, 0);
+  transform: var(--pos);
+  /* 평소엔 transform transition 을 두지 않는다.
+   * (새로고침 · 포커스 복귀 · onBootstrap 재렌더 시 DOM 이 갓 만들어진 시점의
+   *  translate3d(0,0,0) → 실제 위치 로 가는 "좌상단에서 날아옴" 애니메이션을 막기 위함)
+   * 편집 모드에 진입했을 때만 transform 트랜지션을 켠다. */
+  transition: opacity var(--duration-base) var(--ease-smooth);
+  will-change: transform;
+  /* width/height 는 JS 에서 격자 cell 의 정수 배수로 세팅된다. */
+}
+
+.desktop-item[hidden] {
+  display: none !important;
+}
+
+/* 앱 셀: 가로 가운데 · 세로 상단 → 같은 행에서 아이콘·이름 첫 줄이 맞춰짐 */
+.desktop-item--app {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  align-content: start;
+  padding-top: 2px;
+}
+
+/* 위젯: 격자 칸 대비 *앱 아이콘* 과 동일한 시각 여백 (--grid-cell-* 는 캔버스에서 설정) */
+.desktop-item--widget {
+  display: block;
+  box-sizing: border-box;
+  padding: 10px calc((var(--grid-cell-w, 112px) - 56px) / 2);
+}
+
+.desktop-item--widget > .widget-card {
+  width: 100%;
+  height: 100%;
+}
+
+/* 검색 위젯: 결과 패널이 격자 높이 밖으로 나와도 잘리지 않도록 */
+.desktop__canvas > .desktop-item[data-item-id='search'] {
+  overflow: visible;
+}
+
+.desktop__canvas > .desktop-item[data-item-id='search']:focus-within {
+  z-index: 50;
+}
+
+/* 위젯 리사이즈 핸들 (편집·단일 선택 시에만 보임) */
+.desktop-item__resize-handle {
+  position: absolute;
+  z-index: 6;
+  box-sizing: border-box;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.desktop-item__resize-handle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 45px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+  transform: translate(-50%, -50%);
+}
+
+.desktop--editing .desktop-item--widget.desktop-item--selected .desktop-item__resize-handle {
+  opacity: 0.92;
+  pointer-events: auto;
+}
+
+.desktop-item__resize-handle--n {
+  left: 50%;
+  top: -6px;
+  width: 56px;
+  height: 12px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.desktop-item__resize-handle--s {
+  left: 50%;
+  bottom: -6px;
+  width: 56px;
+  height: 12px;
+  transform: translateX(-50%);
+  cursor: ns-resize;
+}
+
+.desktop-item__resize-handle--w {
+  top: 50%;
+  left: -6px;
+  width: 12px;
+  height: 56px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.desktop-item__resize-handle--e {
+  top: 50%;
+  right: -6px;
+  width: 12px;
+  height: 56px;
+  transform: translateY(-50%);
+  cursor: ew-resize;
+}
+
+.desktop-item__resize-handle--w::before,
+.desktop-item__resize-handle--e::before {
+  width: 6px;
+  height: 45px;
+}
+
+/* ---------- 편집 모드 ---------- */
+
+.desktop--editing .desktop__canvas {
+  /* 편집 중에는 cell (= 앱 한 칸) 격자 가이드를 더 진하게 표시 */
+  background-image: none;
+  background-size: var(--grid-cell-w, 112px) var(--grid-cell-h, 120px);
+  background-position: var(--canvas-grid-pad-x, 8px) 8px;
+  outline: none;
+  outline-offset: 0;
+}
+
+/* ---------- 드롭 인디케이터 (들어갈 격자 하이라이트) ---------- */
+
+.drop-indicator {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 10px;
+  background: rgba(138, 140, 255, 0.16);
+  border: 1.5px dashed rgba(138, 140, 255, 0.75);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 0 24px rgba(138, 140, 255, 0.25);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    transform 110ms var(--ease-spring, ease-out),
+    width 110ms ease,
+    height 110ms ease,
+    opacity 120ms ease,
+    background 120ms ease,
+    border-color 120ms ease;
+  z-index: 1;
+}
+
+.drop-indicator--show {
+  opacity: 1;
+}
+
+.drop-indicator--invalid {
+  background: rgba(255, 107, 138, 0.16);
+  border-color: rgba(255, 107, 138, 0.8);
+  box-shadow: 0 0 24px rgba(255, 107, 138, 0.32);
+}
+
+.desktop--editing .desktop-item {
+  --desktop-snap-duration: 360ms;
+  cursor: grab;
+  /* 살짝 흔들리는 iOS 홈 화면 느낌 */
+  animation: wiggle 0.42s ease-in-out infinite alternate;
+  /* 터치 드래그가 페이지 스크롤로 가로채지 않도록 */
+  touch-action: none;
+  user-select: none;
+  /* 편집 중엔 드래그/충돌 회피 시 다른 아이템들이 부드럽게 미끄러져 이동하도록
+   * transform 트랜지션을 켠다. 드래그 본인은 .desktop-item--dragging 에서
+   * transition: none 으로 즉시 따라오게 한다. */
+  transition:
+    transform var(--desktop-snap-duration) var(--ease-spring),
+    opacity var(--duration-base) var(--ease-smooth);
+}
+
+.desktop.desktop--edit-entering .desktop-item {
+  animation: none !important;
+  transition:
+    transform var(--duration-base) var(--ease-spring),
+    opacity var(--duration-base) var(--ease-smooth);
+}
+
+.desktop--editing .app-card {
+  /* 편집 중에는 텍스트/이미지 선택 비활성화 */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.desktop--editing .app-card img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* 각 아이템마다 살짝 다른 위상으로 흔들도록 두 변형을 번갈아 적용 */
+.desktop--editing .desktop-item:nth-child(odd) {
+  animation-name: wiggleA;
+  animation-delay: -0.21s;
+}
+
+.desktop--editing .desktop-item:nth-child(even) {
+  animation-name: wiggleB;
+}
+
+.desktop--editing .desktop-item--dragging {
+  cursor: grabbing;
+  z-index: 5;
+  animation: none;
+  /* 드래그 중에는 transition 끄고 즉시 따라오게 */
+  transition: none;
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+}
+
+/* ---------- 선택된 아이템 (편집 / 선택 모드) ---------- */
+
+.desktop-item--selected {
+  z-index: 4;
+}
+
+.desktop-item--selected::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent, #8a8cff) 72%, transparent);
+  background: rgba(138, 140, 255, 0.06);
+  box-shadow: 0 0 9px rgba(138, 140, 255, 0.18);
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* ---------- 캔버스 밖으로 끌어 삭제 미리보기 ---------- */
+
+.desktop-item--dragging-out {
+  opacity: 0.55;
+  filter:
+    drop-shadow(0 12px 24px rgba(255, 70, 100, 0.45))
+    saturate(0.85);
+}
+.desktop-item--dragging-out::after {
+  content: '✕ 놓으면 삭제';
+  position: absolute;
+  left: 50%;
+  top: -28px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 60, 90, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 14px rgba(255, 60, 90, 0.35);
+}
+
+/* ---------- 마퀴(드래그) 선택 사각형 ---------- */
+
+.marquee {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  border-radius: 6px;
+  background: rgba(138, 140, 255, 0.12);
+  border: 1px solid rgba(138, 140, 255, 0.75);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ---------- 헤더 선택 카운터 ---------- */
+
+.selection-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(138, 140, 255, 0.16);
+  border: 1px solid rgba(138, 140, 255, 0.35);
+  color: var(--accent-strong, var(--accent));
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.btn--danger {
+  background: rgba(255, 70, 100, 0.18);
+  border-color: rgba(255, 70, 100, 0.55);
+  color: #ffd0d8;
+}
+.btn--danger:hover {
+  background: rgba(255, 70, 100, 0.28);
+  border-color: rgba(255, 70, 100, 0.75);
+}
+
+.desktop--editing .app-card {
+  /* 편집 모드에서는 클릭으로 인한 이동을 차단(JS에서도 막지만 시각적으로도 명확히) */
+  pointer-events: auto;
+}
+
+@keyframes wiggleA {
+  0% {
+    transform: var(--pos, translate3d(0, 0, 0)) rotate(-0.7deg);
+  }
+  100% {
+    transform: var(--pos, translate3d(0, 0, 0)) rotate(0.7deg);
+  }
+}
+
+@keyframes wiggleB {
+  0% {
+    transform: var(--pos, translate3d(0, 0, 0)) rotate(0.7deg);
+  }
+  100% {
+    transform: var(--pos, translate3d(0, 0, 0)) rotate(-0.7deg);
+  }
+}
+
+/* 모션 줄이기 환경 설정 존중 */
+@media (prefers-reduced-motion: reduce) {
+  .desktop--editing .desktop-item {
+    animation: none;
+  }
+
+  body:has(.desktop.desktop--editing)::before {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(6, 8, 18, 0.58);
+  }
+
+  :root[data-theme='light'] body:has(.desktop.desktop--editing)::before {
+    background: rgba(248, 249, 253, 0.82);
+  }
+}
+
+.edit-hint {
+  position: fixed;
+  bottom: calc(var(--desktop-bottom-clearance) + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: rgba(20, 24, 48, 0.92);
+  border: 1px solid var(--border);
+  color: #fff;
+  font-size: 13px;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transition:
+    opacity var(--duration-base) var(--ease-smooth),
+    transform var(--duration-base) var(--ease-spring);
+  z-index: 110;
+  pointer-events: none;
+}
+
+.edit-hint--show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ---------- 앱 아이콘 (데스크톱 OS 스타일) ---------- */
+
+.app-card {
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 6px 10px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  border: 1px solid transparent;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform var(--duration-fast) var(--ease-spring),
+    background var(--duration-fast) var(--ease-smooth),
+    border-color var(--duration-fast) var(--ease-smooth),
+    box-shadow var(--duration-fast) var(--ease-smooth);
+}
+
+.app-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 999px rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme='light'] .app-card:hover {
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: inset 0 0 0 999px rgba(15, 23, 42, 0.06);
+}
+
+.app-card:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.app-card__icon {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--desktop-app-icon-bg, var(--surface-strong));
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+}
+
+.app-card__icon img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  object-fit: contain;
+  object-position: center;
+  display: block;
+}
+
+.app-card__name {
+  font-size: 12px;
+  font-weight: var(--desktop-app-name-weight, 600);
+  line-height: 1.25;
+  max-width: 100%;
+  min-height: calc(1.25em * 2);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+  text-align: center;
+  color: var(--desktop-app-name-fill, var(--fg));
+}
+
+/* ---------- 위젯: 스타일은 widgets.css ---------- */
+
+/* ---------- 검색 결과가 비었을 때 ---------- */
+
+.desktop--filtered-empty .desktop__canvas::after {
+  content: '검색 결과가 없습니다';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fg-muted);
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.desktop.desktop--editing.desktop--filtered-empty .desktop__canvas::after {
+  z-index: 3;
+}
+
+/* ---------- 런처(홈에 추가) 모달 ---------- */
+
+.launcher-modal[hidden] {
+  display: none !important;
+}
+
+.launcher-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 125;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.launcher-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 8, 18, 0.55);
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.launcher-modal--open .launcher-modal__backdrop {
+  opacity: 1;
+}
+
+:root[data-theme='light'] .launcher-modal__backdrop {
+  background: rgba(15, 22, 56, 0.38);
+}
+
+.launcher-modal__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  height: min(88vh, 900px);
+  max-height: calc(100vh - 32px);
+  border-radius: var(--radius-lg, 22px);
+  --launcher-panel-blur: 22px;
+  background: color-mix(in srgb, var(--surface-strong) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(var(--launcher-panel-blur)) saturate(132%);
+  -webkit-backdrop-filter: blur(var(--launcher-panel-blur)) saturate(132%);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(16px) scale(0.985);
+  transition:
+    opacity 0.34s cubic-bezier(0.32, 0.72, 0, 1) 0.06s,
+    transform 0.38s cubic-bezier(0.32, 0.72, 0, 1) 0.06s;
+}
+
+.launcher-modal--open .launcher-modal__panel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.launcher-modal[hidden] .launcher-modal__backdrop,
+.launcher-modal[hidden] .launcher-modal__panel {
+  transition: none;
+}
+
+.launcher-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 20px 22px 14px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.launcher-modal__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.launcher-modal__subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.launcher-modal__body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.launcher-modal__nav {
+  flex-shrink: 0;
+  width: 152px;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-right: 1px solid var(--border);
+  background: transparent;
+}
+
+.launcher-modal__tab {
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--radius-md, 12px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background var(--duration-fast) var(--ease-smooth),
+    color var(--duration-fast) var(--ease-smooth),
+    border-color var(--duration-fast) var(--ease-smooth);
+}
+
+.launcher-modal__tab:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--fg);
+}
+
+.launcher-modal__tab--active {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--fg);
+}
+
+.launcher-modal__main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.launcher-modal__pane {
+  height: 100%;
+  overflow: auto;
+  padding: 18px 20px 24px;
+}
+
+/* display:flex 등으로 hidden 이 무시되지 않도록 (탭 전환) */
+.launcher-modal__pane[hidden] {
+  display: none !important;
+}
+
+.launcher-modal__pane--apps-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.launcher-compose {
+  flex-shrink: 0;
+  padding: 16px 18px;
+  border-radius: var(--radius-md, 14px);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+}
+
+.launcher-compose__lead {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.launcher-compose__fields {
+  display: grid;
+  gap: 14px;
+}
+
+@media (min-width: 720px) {
+  .launcher-compose__fields {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+  }
+
+  .launcher-compose__field:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .launcher-compose__field:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+}
+
+.launcher-compose__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.launcher-compose__label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg-muted);
+}
+
+.launcher-compose__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.launcher-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 14px;
+  align-content: start;
+}
+
+.launcher-modal__empty {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+  max-width: 52ch;
+}
+
+.launcher-modal__empty--fullrow {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+}
+
+.launcher-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px 10px;
+  border-radius: var(--radius-md, 14px);
+  border: 2px solid transparent;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: center;
+  transition:
+    border-color var(--duration-fast) var(--ease-smooth),
+    background var(--duration-fast) var(--ease-smooth),
+    transform var(--duration-fast) var(--ease-spring);
+}
+
+.launcher-tile:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: translateY(-1px);
+}
+
+.launcher-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.launcher-tile--picked {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.launcher-tile--create-dim {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.launcher-tile__thumb {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+
+.launcher-tile__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.launcher-tile__thumb--plus {
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--accent-strong);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.launcher-tile__thumb--widget {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.launcher-tile__name {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+
+.launcher-modal__footer {
+  flex-shrink: 0;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: color-mix(in srgb, var(--fg) 3.5%, transparent);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+}
+
+.launcher-modal__selected-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.launcher-modal__selected-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.launcher-modal__selected {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  min-height: 40px;
+}
+
+.launcher-modal__selected-hint {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.launcher-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  border: 1px solid var(--border);
+  max-width: 100%;
+}
+
+.launcher-chip__remove {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin: -2px 0 -2px -2px;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+  color: var(--danger);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background var(--duration-fast) var(--ease-smooth);
+}
+
+.launcher-chip__remove:hover {
+  background: color-mix(in srgb, var(--danger) 38%, transparent);
+}
+
+.launcher-chip__icon {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+}
+
+.launcher-chip__icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.launcher-chip__icon--widget {
+  font-size: 11px;
+  color: var(--accent-strong);
+}
+
+.launcher-chip__label {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+
+.launcher-modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 모바일 ---------- */
+
+@media (max-width: 720px) {
+  .taskbar__dock {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    row-gap: 0;
+    padding: 8px 10px;
+  }
+
+  .page:has(.desktop.desktop--editing) .taskbar__dock {
+    max-width: min(calc(100vw - 8px), 1000px);
+    padding: 8px 16px;
+  }
+
+  .page:has(.desktop.desktop--editing) .taskbar__cluster--edit-actions {
+    max-width: min(420px, 92vw);
+  }
+
+  .taskbar__start {
+    flex: 0 0 auto;
+    justify-content: flex-start;
+  }
+
+  .taskbar__end {
+    flex: 0 0 auto;
+    justify-content: flex-end;
+  }
+
+  .taskbar__user-meta {
+    display: none;
+  }
+
+  .taskbar__user .user-role {
+    display: none;
+  }
+
+  .desktop__canvas {
+    margin: 12px 12px 16px;
+  }
+  .app-card {
+    width: 86px;
+  }
+  .app-card__icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .desktop-item--widget {
+    padding: 10px calc((var(--grid-cell-w, 112px) - 48px) / 2);
+  }
+
+  .launcher-modal__panel {
+    height: min(92vh, 900px);
+    border-radius: var(--radius-md, 16px);
+  }
+
+  .launcher-modal__body {
+    flex-direction: column;
+  }
+
+  .launcher-modal__nav {
+    width: 100%;
+    flex-direction: row;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .launcher-modal__tab {
+    flex: 1;
+    text-align: center;
+    padding: 10px 12px;
+  }
+
+  .launcher-modal__grid {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 10px;
+  }
+}

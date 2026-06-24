@@ -1,0 +1,177 @@
+/* ============================================================
+ * 사용자 배경 레이어
+ *
+ * 성능 메모:
+ * - body의 그라데이션은 base.css에서 기본값 제공
+ * - 이미지가 설정되면 .bg-layer가 그 위에 깔린다.
+ * - filter:blur 는 fullscreen 단계라 비싸다.
+ *   그래서 blur > 0 일 때만 .bg-layer--blurred 클래스로 활성화하고,
+ *   .glass 의 backdrop-filter 도 그때만 약화시킨다 (이중 블러 비용 방지).
+ * ============================================================ */
+
+.bg-layer,
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1; /* body 그라데이션 위, 페이지 콘텐츠 아래 */
+}
+
+.bg-layer {
+  background-image: var(--bg-image, none);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  /* 기본 상태는 가장 가벼움: 위치/스케일 변환 없음, filter는 brightness만 */
+  filter: brightness(var(--bg-brightness, 1));
+  opacity: var(--bg-opacity, 0);
+  transition: opacity 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.bg-layer--ready {
+  --bg-opacity: 1;
+  /* 이미지가 있을 때만 GPU 컴포지터 레이어로 승격 → 스크롤이 메인 스레드를
+   * 거치지 않고 컴포지터에서 처리되도록 보장. translateZ(0) 만으로 충분하고
+   * will-change 처럼 항상 메모리를 차지하지는 않는다. */
+  transform: translateZ(0);
+}
+
+/* blur > 0 일 때만 비싼 fullscreen blur + scale 확대 활성화 */
+.bg-layer--blurred {
+  filter: blur(var(--bg-blur, 0px)) brightness(var(--bg-brightness, 1));
+  /* 가장자리 비어보이지 않게 살짝 확대 (blur 적용 시에만 필요) */
+  transform: scale(1.06);
+}
+
+.bg-overlay {
+  background: rgba(0, 0, 0, var(--bg-overlay, 0));
+}
+
+/* 배경 크롬 모드: 테스크바·공지와 동일한 상단 톤 오버레이를 글래스 위에 얹음 */
+body[data-bg='1'] {
+  --taskbar-dock-overlay: rgba(0, 0, 0, var(--bg-overlay, 0));
+}
+
+/* ------------------------------------------------------------
+ * 배경 이미지가 있을 때의 성능 최적화
+ *
+ * 대부분의 카드(.glass / .onb-card / 헤더)는 backdrop-filter 를 끄고
+ * 배경 불투명도로 가독성을 맞춘다.
+ * 테스크바 도크는 면적이 작고 고정이라 강한 블러로 가시성을 확보한다.
+ * 설정 영역(.settings-section)·위젯(.widget-card)은 블러 유지.
+ *
+ * 이유: backdrop-filter 가 있는 요소는 매 프레임 (특히 스크롤 시)
+ *       자기 뒤의 backdrop(=fixed .bg-layer) 를 새로 샘플링해서
+ *       blur/saturate 를 다시 계산한다. 약한 통합 GPU 에서는
+ *       이게 곧 스크롤 끊김의 주범이다.
+ * ------------------------------------------------------------ */
+body[data-bg='1'] .glass,
+body[data-bg='1'] .onb-card,
+body[data-bg='1'] .page > .app-header {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* 카드 배경을 좀 더 불투명하게 — 가독성 보존 (.settings-section / .widget-card 제외) */
+body[data-bg='1'] .onb-card,
+body[data-bg='1'] .glass {
+  background: rgba(15, 18, 36, 0.78);
+}
+
+/* 설정 페이지: 탭(활성)·섹션 카드 면색 공통 토큰 */
+body[data-bg='1'] .settings--tabbed {
+  --settings-panel-fill: color-mix(in srgb, rgba(15, 18, 36, 0.82) 56%, transparent);
+}
+
+/* 설정 페이지 블록: 배경 이미지 위에서도 얕은 글래스(블러 유지) */
+body[data-bg='1'] .settings-section {
+  background: var(
+    --settings-panel-fill,
+    color-mix(in srgb, rgba(15, 18, 36, 0.82) 56%, transparent)
+  );
+  backdrop-filter: blur(var(--settings-section-blur, 21px)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--settings-section-blur, 21px)) saturate(125%);
+}
+
+/* 위젯: chrome 배경 프리셋이 있으면 표시, 없으면(기본 투명) 기존처럼 블러만 */
+body[data-bg='1'] .widget-card {
+  background: var(--desktop-widget-tile-bg, transparent);
+  border-color: color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: none;
+  backdrop-filter: blur(var(--widget-glass-blur, 44px)) saturate(125%);
+  -webkit-backdrop-filter: blur(var(--widget-glass-blur, 44px)) saturate(125%);
+}
+
+/* 검색 위젯: 격자 영역에 글래스/타일이 깔리지 않게 — 입력창만 보이도록 */
+body[data-bg='1'] .widget-card.widget-card--search {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+:root[data-theme='light'] body[data-bg='1'] .onb-card,
+:root[data-theme='light'] body[data-bg='1'] .glass {
+  background: rgba(252, 252, 254, 0.82);
+}
+
+:root[data-theme='light'] body[data-bg='1'] .settings--tabbed {
+  --settings-panel-fill: color-mix(in srgb, rgba(255, 255, 255, 0.72) 62%, transparent);
+}
+
+:root[data-theme='light'] body[data-bg='1'] .settings-section {
+  background: var(
+    --settings-panel-fill,
+    color-mix(in srgb, rgba(255, 255, 255, 0.72) 62%, transparent)
+  );
+  backdrop-filter: blur(var(--settings-section-blur, 21px)) saturate(122%);
+  -webkit-backdrop-filter: blur(var(--settings-section-blur, 21px)) saturate(122%);
+}
+
+body[data-bg='1'] .page > .app-header {
+  background:
+    linear-gradient(
+      rgba(0, 0, 0, var(--bg-overlay, 0)),
+      rgba(0, 0, 0, var(--bg-overlay, 0))
+    ),
+    rgba(10, 13, 26, 0.72);
+}
+
+:root[data-theme='light'] body[data-bg='1'] .page > .app-header {
+  background:
+    linear-gradient(
+      rgba(0, 0, 0, var(--bg-overlay, 0)),
+      rgba(0, 0, 0, var(--bg-overlay, 0))
+    ),
+    rgba(255, 255, 255, 0.78);
+}
+
+body[data-bg='1'] .page:has(.settings-page) > .app-header,
+body[data-bg='1'] .page:has(.admin-page) > .app-header {
+  /* 단색 베이스 없이: 살짝 어두운 반투명 틴트 + 블러로 배경이 비치게 */
+  background:
+    linear-gradient(rgba(8, 11, 22, 0.44), rgba(8, 11, 22, 0.44)),
+    linear-gradient(
+      rgba(0, 0, 0, var(--bg-overlay, 0)),
+      rgba(0, 0, 0, var(--bg-overlay, 0))
+    );
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+
+:root[data-theme='light'] body[data-bg='1'] .page:has(.settings-page) > .app-header,
+:root[data-theme='light'] body[data-bg='1'] .page:has(.admin-page) > .app-header {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.4)),
+    linear-gradient(
+      rgba(0, 0, 0, var(--bg-overlay, 0)),
+      rgba(0, 0, 0, var(--bg-overlay, 0))
+    );
+  backdrop-filter: blur(18px) saturate(122%);
+  -webkit-backdrop-filter: blur(18px) saturate(122%);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: 0 1px 0 rgba(15, 22, 56, 0.06);
+}

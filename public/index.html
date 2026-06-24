@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>메인사이트</title>
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/theme.css" />
+    <link rel="stylesheet" href="./css/background.css" />
+    <link rel="stylesheet" href="./css/main.css" />
+    <link rel="stylesheet" href="./css/widgets.css" />
+    <link rel="stylesheet" href="./css/onboarding.css" />
+    <link rel="stylesheet" href="./css/settings.css" />
+    <link rel="stylesheet" href="./css/admin.css" />
+    <script src="./js/theme.js"></script>
+    <script src="./js/background.js"></script>
+  </head>
+  <body>
+    <section class="spa-view" data-spa-page="index" aria-label="홈" aria-hidden="false">
+      <div class="page">
+            <!--
+              상단 헤더 대신 하단 테스크바. 검색은 제거됨.
+              앱/위젯 등의 모든 아이템은 .desktop__canvas 안에서 절대 좌표(x, y)로 배치된다.
+              사용자가 별도로 레이아웃을 저장하지 않은 경우, 클라이언트에서 자동 격자로
+              기본 레이아웃을 계산한다 (Phase 3에서 드래그로 자유 배치 가능 예정).
+            -->
+            <main class="desktop" data-desktop>
+              <div class="announcement" data-announcement hidden></div>
+              <div class="desktop__canvas" data-canvas>
+                <div class="desktop__loading" data-loading>불러오는 중…</div>
+              </div>
+            </main>
+      
+            <nav class="taskbar" aria-label="바탕화면 도구 모음">
+              <div class="taskbar__dock">
+                <div class="taskbar__start">
+                  <div class="taskbar__user" data-user-block hidden>
+                    <div class="avatar" data-user-avatar>?</div>
+                    <div class="taskbar__user-text">
+                      <div class="taskbar__user-meta">
+                        <div data-user-name>—</div>
+                        <div class="dim taskbar__email" data-user-email>—</div>
+                      </div>
+                    </div>
+                    <a
+                      class="taskbar__icon-btn"
+                      href="#/settings"
+                      title="설정"
+                      aria-label="설정"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+                        />
+                      </svg>
+                    </a>
+                    <a
+                      class="taskbar__icon-btn"
+                      href="#/admin"
+                      data-admin-link
+                      hidden
+                      title="관리자"
+                      aria-label="관리자 콘솔"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z"
+                        />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+      
+                <div class="taskbar__end">
+                  <div class="taskbar__cluster taskbar__cluster--always">
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn"
+                      data-action="launcher-open"
+                      title="홈에 추가"
+                      aria-label="홈에 앱·위젯 추가"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"
+                        />
+                      </svg>
+                    </button>
+                    <div class="taskbar__spacing-wrap">
+                      <div
+                        class="spacing-popover"
+                        id="spacing-popover-dialog"
+                        data-spacing-popover
+                        aria-hidden="true"
+                        role="dialog"
+                        aria-labelledby="spacing-popover-title"
+                      >
+                        <div class="spacing-popover__title" id="spacing-popover-title">
+                          앱·위젯 간격
+                        </div>
+                        <p class="spacing-popover__hint dim">
+                          격자 한 칸의 가로·세로 크기예요. 값이 클수록 아이콘 사이 여백이 넓어져요.
+                        </p>
+                        <div class="spacing-popover__fields">
+                          <div class="spacing-popover__field">
+                            <label class="spacing-popover__label" for="spacing-popover-w">
+                              가로 <span class="dim" data-spacing-w-value>112px</span>
+                            </label>
+                            <input id="spacing-popover-w" type="range" step="1" data-spacing-w />
+                          </div>
+                          <div class="spacing-popover__field">
+                            <label class="spacing-popover__label" for="spacing-popover-h">
+                              세로 <span class="dim" data-spacing-h-value>120px</span>
+                            </label>
+                            <input id="spacing-popover-h" type="range" step="1" data-spacing-h />
+                          </div>
+                          <div class="spacing-popover__field">
+                            <label class="spacing-popover__label" for="spacing-popover-page-gap">
+                              페이지 간격 <span class="dim" data-spacing-page-gap-value>16px</span>
+                            </label>
+                            <input id="spacing-popover-page-gap" type="range" step="1" min="0" max="64" data-spacing-page-gap />
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        class="taskbar__icon-btn"
+                        data-action="spacing-modal-open"
+                        data-spacing-toggle
+                        aria-expanded="false"
+                        aria-controls="spacing-popover-dialog"
+                        title="격자 간격"
+                        aria-label="앱·위젯 바탕화면 간격"
+                      >
+                        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                          <path
+                            fill="currentColor"
+                            d="M4 4h3v16H4V4zm8.5 5h3v10h-3V9zm8.5-5h3v16h-3V4z"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+      
+                  <div class="taskbar__cluster" data-actions-view>
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn"
+                      data-action="edit-start"
+                      title="편집"
+                      aria-label="레이아웃 편집"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1.004 1.004 0 000-1.41l-2.34-2.34a1.004 1.004 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+      
+                  <div
+                    class="taskbar__cluster taskbar__cluster--edit-actions"
+                    data-actions-edit
+                    aria-hidden="true"
+                  >
+                    <span class="selection-badge" data-selection-badge hidden>
+                      <span data-selection-count>0</span>개 선택됨
+                    </span>
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn"
+                      data-action="selection-clear"
+                      data-selection-only
+                      hidden
+                      title="선택 해제"
+                      aria-label="선택 해제"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn taskbar__icon-btn--danger"
+                      data-action="selection-delete"
+                      data-selection-only
+                      hidden
+                      title="선택 삭제 (Delete)"
+                      aria-label="선택한 항목 삭제"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                        />
+                      </svg>
+                    </button>
+      
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn"
+                      data-action="edit-reset"
+                      title="기본 레이아웃"
+                      aria-label="기본 레이아웃으로 되돌리기"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn"
+                      data-action="edit-cancel"
+                      title="취소"
+                      aria-label="편집 취소"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+                        />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="taskbar__icon-btn taskbar__icon-btn--primary"
+                      data-action="edit-save"
+                      title="저장"
+                      aria-label="레이아웃 저장"
+                    >
+                      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                        <path
+                          fill="currentColor"
+                          d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z"
+                        />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </nav>
+          </div>
+      
+          <div
+            class="launcher-modal"
+            data-launcher-modal
+            hidden
+            aria-hidden="true"
+            role="dialog"
+            aria-labelledby="launcher-modal-title"
+          >
+            <div class="launcher-modal__backdrop" data-launcher-close tabindex="-1"></div>
+            <div class="launcher-modal__panel">
+              <div class="launcher-modal__head">
+                <div>
+                  <h2 class="launcher-modal__title" id="launcher-modal-title">홈에 추가</h2>
+                  <p class="launcher-modal__subtitle dim">
+                    숨긴 앱·위젯을 선택한 뒤 홈 화면에 다시 올립니다.
+                  </p>
+                </div>
+              </div>
+      
+              <div class="launcher-modal__body">
+                <nav class="launcher-modal__nav" aria-label="항목 종류">
+                  <button
+                    type="button"
+                    class="launcher-modal__tab launcher-modal__tab--active"
+                    data-launcher-tab="apps"
+                  >
+                    앱
+                  </button>
+                  <button type="button" class="launcher-modal__tab" data-launcher-tab="widgets">
+                    위젯
+                  </button>
+                </nav>
+                <div class="launcher-modal__main">
+                  <div
+                    class="launcher-modal__pane launcher-modal__pane--apps-stack"
+                    data-launcher-pane="apps"
+                  >
+                    <div class="launcher-compose" data-launcher-compose hidden>
+                      <p class="launcher-compose__lead dim">만들 앱의 정보를 입력하세요.</p>
+                      <div class="launcher-compose__fields">
+                        <label class="launcher-compose__field">
+                          <span class="launcher-compose__label">이름</span>
+                          <input
+                            type="text"
+                            class="input"
+                            data-launcher-compose-name
+                            maxlength="80"
+                            placeholder="예: 수업 노트"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label class="launcher-compose__field">
+                          <span class="launcher-compose__label">아이콘 URL</span>
+                          <input
+                            type="url"
+                            class="input"
+                            data-launcher-compose-icon
+                            maxlength="2048"
+                            placeholder="https://… (비워 두면 글자 아이콘)"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label class="launcher-compose__field">
+                          <span class="launcher-compose__label">리다이렉트 URL</span>
+                          <input
+                            type="url"
+                            class="input"
+                            data-launcher-compose-url
+                            maxlength="2048"
+                            placeholder="https://…"
+                            autocomplete="off"
+                          />
+                        </label>
+                        <label class="launcher-compose__field">
+                          <span class="launcher-compose__label">태그</span>
+                          <input
+                            type="text"
+                            class="input"
+                            data-launcher-compose-tags
+                            maxlength="200"
+                            placeholder="쉼표로 구분 (예: 공부, 영어)"
+                            autocomplete="off"
+                          />
+                        </label>
+                      </div>
+                      <div class="launcher-compose__actions">
+                        <button type="button" class="btn" data-launcher-compose-cancel>
+                          취소
+                        </button>
+                        <button type="button" class="btn btn--primary" data-launcher-compose-submit>
+                          만들기
+                        </button>
+                      </div>
+                    </div>
+                    <div class="launcher-modal__grid" data-launcher-grid-apps></div>
+                  </div>
+                  <div class="launcher-modal__pane" data-launcher-pane="widgets" hidden>
+                    <div class="launcher-modal__grid" data-launcher-grid-widgets></div>
+                  </div>
+                </div>
+              </div>
+      
+              <div class="launcher-modal__footer">
+                <div class="launcher-modal__selected-wrap">
+                  <span class="launcher-modal__selected-label">선택됨</span>
+                  <div class="launcher-modal__selected" data-launcher-selected></div>
+                </div>
+                <div class="launcher-modal__actions">
+                  <button type="button" class="btn" data-launcher-close>취소</button>
+                  <button type="button" class="btn btn--primary" data-launcher-apply>홈에 추가</button>
+                </div>
+              </div>
+            </div>
+          </div>
+    </section>
+
+    <section class="spa-view" data-spa-page="settings" aria-label="설정" hidden aria-hidden="true">
+      <div class="page">
+            <header class="app-header">
+              <div class="app-header__brand">
+                <span>설정</span>
+              </div>
+              <div class="app-header__spacer" aria-hidden="true"></div>
+              <a class="btn" href="#/">메인으로</a>
+            </header>
+      
+            <main class="settings-page">
+              <div class="container">
+                <div class="settings settings--tabbed">
+                  <div class="settings-tabs" role="tablist" aria-label="설정 구역">
+                    <button
+                      type="button"
+                      class="settings-tab settings-tab--active"
+                      role="tab"
+                      aria-selected="true"
+                      data-settings-tab="general"
+                    >
+                      일반
+                    </button>
+                    <button
+                      type="button"
+                      class="settings-tab"
+                      role="tab"
+                      aria-selected="false"
+                      data-settings-tab="chrome"
+                    >
+                      앱/위젯 스타일
+                    </button>
+                  </div>
+      
+                  <div class="settings-panel" data-settings-panel="general" role="tabpanel">
+                  <section class="settings-section">
+                    <h2>계정</h2>
+                    <div class="onb-account">
+                      <div class="onb-account__avatar" data-account-avatar>?</div>
+                      <div>
+                        <div data-account-name>—</div>
+                        <div class="onb-account__email" data-account-email>—</div>
+                      </div>
+                    </div>
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>프로필</h2>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">표시 이름</div>
+                        <div class="settings-row__hint">메인사이트에서 보이는 이름이에요.</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <input
+                          id="display-name"
+                          class="input"
+                          type="text"
+                          autocomplete="off"
+                          data-name
+                        />
+                      </div>
+                    </div>
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>모양</h2>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">테마</div>
+                        <div class="settings-row__hint">다크 / 라이트 테마를 선택할 수 있어요.</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <div class="theme-toggle" data-theme-toggle style="width: 240px">
+                          <button type="button" class="theme-toggle__btn" data-theme-value="light">라이트</button>
+                          <button type="button" class="theme-toggle__btn" data-theme-value="dark">다크</button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>배경화면</h2>
+      
+                    <div class="bg-card" data-bg-card>
+                      <button
+                        class="bg-card__thumb bg-card__thumb--empty"
+                        type="button"
+                        data-bg-card-thumb
+                        aria-label="배경화면 수정"
+                      >
+                        <img alt="" data-bg-thumb-img hidden />
+                        <span class="bg-card__edit-hint bg-card__edit-hint--plus" data-bg-edit-hint>+</span>
+                      </button>
+                    </div>
+      
+                    <div class="bg-card__actions" data-bg-card-actions hidden>
+                      <button class="btn" type="button" data-action="bg-remove">이미지 제거</button>
+                    </div>
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>백업·복구</h2>
+                    <p class="settings-backup-lede">
+                      표시 이름·테마·배경화면·앱/위젯 스타일·격자 간격을 JSON으로 저장하거나 다른 환경에서 불러올 수 있어요.
+                      홈 화면 <strong>앱·위젯 배치(레이아웃)</strong>는 포함되지 않습니다.
+                    </p>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">설정 내보내기</div>
+                        <div class="settings-row__hint">현재 계정 설정을 JSON 파일로 저장합니다.</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <button type="button" class="btn btn--primary" data-action="settings-export-backup">
+                          JSON 다운로드
+                        </button>
+                      </div>
+                    </div>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">설정 가져오기</div>
+                        <div class="settings-row__hint">저장해 둔 JSON을 선택하면 이 계정 설정을 덮어씁니다.</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <button type="button" class="btn" data-action="settings-import-backup">JSON 선택…</button>
+                      </div>
+                    </div>
+                    <input
+                      type="file"
+                      accept="application/json,.json"
+                      hidden
+                      data-settings-backup-file
+                    />
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>온보딩 / 캐시</h2>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">온보딩 다시 보기</div>
+                        <div class="settings-row__hint">처음 봤던 환영 화면을 다시 진행해요.</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <button class="btn" data-action="restart-onboarding">다시 실행</button>
+                      </div>
+                    </div>
+                    <div class="settings-row danger-row">
+                      <div>
+                        <div class="settings-row__label">로컬 캐시 비우기</div>
+                        <div class="settings-row__hint">
+                          이 브라우저에 저장된 메인사이트 캐시(부트스트랩, 테마 등)를 모두 지웁니다.
+                        </div>
+                      </div>
+                      <div class="settings-row__control">
+                        <button class="btn" data-action="clear-cache">캐시 비우기</button>
+                      </div>
+                    </div>
+                  </section>
+                  </div>
+      
+                  <div class="settings-panel" data-settings-panel="chrome" role="tabpanel" hidden>
+                    <section class="settings-section chrome-group chrome-group--app">
+                      <h2>앱</h2>
+      
+                      <div class="chrome-preview chrome-preview--solo">
+                        <div class="chrome-preview__stage" data-chrome-preview-root>
+                          <div class="chrome-preview__mock chrome-preview__mock--app">
+                            <div class="chrome-preview__icon" aria-hidden="true"></div>
+                            <div class="chrome-preview__title">앱 이름</div>
+                          </div>
+                        </div>
+                      </div>
+      
+                      <div class="chrome-group__block">
+                        <h3 class="chrome-group__heading">아이콘 배경</h3>
+                        <p class="settings-row__hint chrome-group__hint">
+                          아이콘 이미지 뒤에 깔리는 색이에요. 타일 전체가 아니라 둥근 아이콘 영역만 바뀝니다.
+                        </p>
+                        <div
+                          class="chrome-palette"
+                          data-chrome-palette="appBg"
+                          aria-label="앱 아이콘 배경 팔레트"
+                        ></div>
+                      </div>
+      
+                      <div class="chrome-group__block">
+                        <h3 class="chrome-group__heading">이름 두께</h3>
+                        <div
+                          class="chrome-weight-toggle"
+                          data-chrome-weight
+                          aria-label="앱 이름 글자 두께"
+                        ></div>
+                      </div>
+      
+                      <div class="chrome-group__block">
+                        <h3 class="chrome-group__heading">이름 색상</h3>
+                        <p class="settings-row__hint chrome-group__hint">
+                          「테마」는 라이트/다크에 맞춘 기본 글자색이에요.
+                        </p>
+                        <div
+                          class="chrome-palette chrome-palette--name"
+                          data-chrome-palette="appNameColor"
+                          aria-label="앱 이름 색 팔레트"
+                        ></div>
+                      </div>
+                    </section>
+      
+                    <section class="settings-section chrome-group chrome-group--widget">
+                      <h2>위젯</h2>
+      
+                      <div class="chrome-preview chrome-preview--solo">
+                        <div class="chrome-preview__stage" data-chrome-preview-root>
+                          <div class="chrome-preview__mock chrome-preview__mock--widget">
+                            <div class="chrome-preview__widget-title">위젯</div>
+                            <div class="chrome-preview__widget-body dim">내용 미리보기</div>
+                          </div>
+                        </div>
+                      </div>
+      
+                      <div class="chrome-group__block">
+                        <h3 class="chrome-group__heading">카드 배경</h3>
+                        <div
+                          class="chrome-palette"
+                          data-chrome-palette="widgetBg"
+                          aria-label="위젯 카드 배경 팔레트"
+                        ></div>
+                      </div>
+      
+                      <div class="chrome-group__block">
+                        <h3 class="chrome-group__heading">글자 색</h3>
+                        <p class="settings-row__hint chrome-group__hint">
+                          「테마」는 라이트/다크에 맞춘 기본 글자색이에요. 제목·본문·표 등 위젯 안 텍스트에 적용됩니다.
+                        </p>
+                        <div
+                          class="chrome-palette chrome-palette--name"
+                          data-chrome-palette="widgetTextColor"
+                          aria-label="위젯 글자 색 팔레트"
+                        ></div>
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </div>
+            </main>
+          </div>
+      
+          <div class="toast" data-toast hidden></div>
+
+          <!-- 설정 dirty bar -->
+          <div class="settings-pending-bar" data-settings-pending hidden aria-live="polite">
+            <span class="settings-pending-bar__text">저장되지 않은 변경이 있어요.</span>
+            <div class="settings-pending-bar__actions">
+              <button type="button" class="btn" data-action="settings-cancel">취소</button>
+              <button type="button" class="btn btn--primary" data-action="settings-save">저장</button>
+            </div>
+          </div>
+      
+          <!-- 배경 자르기/효과 모달 -->
+          <div class="bg-editor" data-bg-editor hidden aria-hidden="true" role="dialog" aria-labelledby="bg-editor-title">
+            <div class="bg-editor__shell">
+              <div class="bg-editor__header">
+                <div class="bg-editor__title" id="bg-editor-title">배경화면 수정</div>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <input
+                    id="bg-file"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    hidden
+                    data-bg-file
+                  />
+                  <button class="btn" type="button" data-action="bg-editor-pick">다른 이미지…</button>
+                </div>
+              </div>
+              <div class="bg-editor__body">
+                <div class="bg-editor__stage-wrap">
+                  <div class="bg-editor__stage" data-bg-editor-stage>
+                    <img class="bg-editor__img" data-bg-editor-img alt="" draggable="false" />
+                    <!-- 자르기 사각형: 사용자가 드래그 / 슬라이더로 조절 -->
+                    <div class="bg-editor__crop-rect" data-bg-editor-crop-rect>
+                      <!-- 사각형 안쪽 효과 미리보기 (이미지 일부에 filter 적용) -->
+                      <div class="bg-editor__crop-preview" data-bg-editor-preview></div>
+                      <!-- 사각형 안쪽 오버레이 어둡게 -->
+                      <div class="bg-editor__crop-tint" data-bg-editor-tint></div>
+                    </div>
+                  </div>
+                  <div class="bg-editor__stage-hint">
+                    화면 비율 <span data-bg-editor-ratio>16:9</span> · 사각형을 드래그해서 자를 영역 선택
+                  </div>
+                </div>
+      
+                <div class="bg-editor__controls">
+                  <div class="bg-editor__field">
+                    <label class="bg-editor__field-label">
+                      <span>자르기 크기</span>
+                      <span class="dim" data-bg-editor-size-value>100%</span>
+                    </label>
+                    <input type="range" min="0.2" max="1" step="0.01" value="1" data-bg-editor-size />
+                  </div>
+      
+                  <hr class="bg-editor__hr" />
+      
+                  <div class="bg-editor__field">
+                    <label class="bg-editor__field-label">
+                      <span>흐림</span>
+                      <span class="dim" data-bg-editor-blur-value>0</span>
+                    </label>
+                    <input type="range" min="0" max="20" step="1" value="0" data-bg-editor-blur />
+                  </div>
+      
+                  <div class="bg-editor__field">
+                    <label class="bg-editor__field-label">
+                      <span>밝기</span>
+                      <span class="dim" data-bg-editor-brightness-value>1.00</span>
+                    </label>
+                    <input type="range" min="0.3" max="1.2" step="0.01" value="1" data-bg-editor-brightness />
+                  </div>
+      
+                  <div class="bg-editor__field">
+                    <label class="bg-editor__field-label">
+                      <span>어둡게</span>
+                      <span class="dim" data-bg-editor-overlay-value>0.00</span>
+                    </label>
+                    <input type="range" min="0" max="0.85" step="0.01" value="0" data-bg-editor-overlay />
+                  </div>
+                </div>
+              </div>
+              <div class="bg-editor__footer">
+                <button class="btn" type="button" data-action="bg-editor-cancel">취소</button>
+                <button class="btn btn--primary" type="button" data-action="bg-editor-apply">완료</button>
+              </div>
+            </div>
+          </div>
+    </section>
+
+    <section class="spa-view" data-spa-page="admin" aria-label="관리자" hidden aria-hidden="true">
+      <div class="page">
+            <header class="app-header">
+              <div class="app-header__brand">
+                <span>관리자</span>
+              </div>
+              <div class="app-header__spacer" aria-hidden="true"></div>
+              <div class="app-header__actions">
+                <span class="admin-user-email" data-admin-user-email></span>
+                <a class="btn" href="#/">메인으로</a>
+              </div>
+            </header>
+      
+            <main class="main admin-page">
+              <div data-admin-guard>
+                <div class="admin-layout">
+                  <section class="settings-section">
+                    <h2>접근 권한이 없습니다</h2>
+                    <p class="muted">
+                      이 페이지는 관리자만 사용할 수 있습니다.<br />
+                      로컬 테스트 시 .env의 <code>MOCK_USER_EMAIL</code>을
+                      <code>ADMIN_EMAILS</code>에 포함된 이메일로 맞춘 뒤 서버를 재시작하세요.
+                    </p>
+                  </section>
+                </div>
+              </div>
+      
+              <div data-admin-content hidden>
+                <div class="admin-layout">
+                  <section class="settings-section">
+                    <h2>사이트 설정</h2>
+                    <p class="muted">
+                      메인 화면 상단 제목·공지·신규 사용자 기본 테마 등을 바꿉니다. 저장 후 학생 화면에는
+                      새로고침 또는 다음 방문 시 반영됩니다.
+                    </p>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">사이트 제목</div>
+                        <div class="settings-row__hint">헤더 왼쪽에 표시됩니다.</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <input
+                          class="input"
+                          type="text"
+                          data-field-site-title
+                          autocomplete="off"
+                        />
+                      </div>
+                    </div>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">공지</div>
+                        <div class="settings-row__hint">메인 상단 배너 (비우면 숨김)</div>
+                      </div>
+                      <div class="settings-row__control" style="flex: 1; max-width: 100%">
+                        <textarea class="input" rows="2" data-field-announcement></textarea>
+                      </div>
+                    </div>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">기본 테마</div>
+                        <div class="settings-row__hint">처음 들어오는 사용자 기본값</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <select class="input" data-field-default-theme>
+                          <option value="light">라이트</option>
+                          <option value="dark">다크</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="settings-row">
+                      <div>
+                        <div class="settings-row__label">점검 모드</div>
+                        <div class="settings-row__hint">bootstrap에만 노출 (추후 차단 UI 연결 가능)</div>
+                      </div>
+                      <div class="settings-row__control">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer">
+                          <input type="checkbox" data-field-maintenance />
+                          <span style="font-size: 14px">켜기</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="settings-row">
+                      <div></div>
+                      <div class="settings-row__control">
+                        <button type="button" class="btn btn--primary" data-action-site-save>
+                          사이트 설정 저장
+                        </button>
+                      </div>
+                    </div>
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>앱 카탈로그</h2>
+      
+                    <div class="admin-table-wrap">
+                      <table class="admin-table admin-table--catalog">
+                        <thead>
+                          <tr>
+                            <th class="admin-table__col-icon" aria-hidden="true"></th>
+                            <th>ID</th>
+                            <th>이름</th>
+                            <th>URL</th>
+                            <th>아이콘 URL</th>
+                            <th>분류</th>
+                            <th>태그</th>
+                            <th class="admin-table__col-sort">순서</th>
+                            <th class="admin-table__col-check">표시</th>
+                            <th class="admin-table__col-check">고정</th>
+                            <th class="admin-table__col-actions"></th>
+                          </tr>
+                        </thead>
+                        <tbody data-apps-tbody></tbody>
+                        <tfoot class="admin-catalog-tfoot">
+                          <tr class="admin-catalog-add-row">
+                            <td colspan="11">
+                              <button
+                                type="button"
+                                class="admin-catalog-add-btn"
+                                data-action-catalog-add-row
+                              >
+                                <span class="admin-catalog-add-btn__icon" aria-hidden="true">+</span>
+                                <span>앱 행 추가</span>
+                              </button>
+                            </td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </section>
+      
+                  <section class="settings-section">
+                    <h2>사용자 목록</h2>
+                    <p class="muted">등록된 사용자 행입니다. (읽기 전용)</p>
+                    <div class="admin-table-wrap">
+                      <table class="admin-table">
+                        <thead>
+                          <tr>
+                            <th>이메일</th>
+                            <th>표시 이름</th>
+                            <th>역할</th>
+                            <th>온보딩</th>
+                            <th>테마</th>
+                          </tr>
+                        </thead>
+                        <tbody data-users-tbody></tbody>
+                      </table>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </main>
+          </div>
+      
+          <div class="toast" data-admin-toast role="status" aria-live="polite"></div>
+      
+          <div class="admin-pending-bar" data-admin-pending hidden aria-live="polite">
+            <span class="admin-pending-bar__text">저장되지 않은 변경이 있습니다.</span>
+            <div class="admin-pending-bar__actions">
+              <button type="button" class="btn admin-pending-bar__cancel" data-action-catalog-cancel>
+                취소
+              </button>
+              <button type="button" class="btn btn--primary admin-pending-bar__save" data-action-catalog-save>
+                저장
+              </button>
+            </div>
+          </div>
+    </section>
+
+    <section class="spa-view" data-spa-page="onboarding" aria-label="시작하기" hidden aria-hidden="true">
+      <main class="onb-page">
+            <div class="onb-card glass" data-onb>
+              <div class="onb-progress" data-progress>
+                <div class="onb-progress__dot" data-dot="0"></div>
+                <div class="onb-progress__dot" data-dot="1"></div>
+                <div class="onb-progress__dot" data-dot="2"></div>
+                <div class="onb-progress__dot" data-dot="3"></div>
+                <div class="onb-progress__dot" data-dot="4"></div>
+              </div>
+      
+              <!-- Step 1: 환영 -->
+              <section class="onb-step" data-step="0">
+                <h1>메인사이트에 오신 걸 환영합니다</h1>
+                <p>
+                  학교 Chromebook에서 자주 쓰는 서비스와 도구를
+                  한 화면에서 빠르게 열어볼 수 있는 개인용 데스크톱입니다.
+                  앱 런처, 위젯, 배경화면 등을 본인 스타일로 꾸밀 수 있어요.
+                </p>
+                <div class="onb-actions">
+                  <div class="onb-actions__spacer"></div>
+                  <button class="btn btn--primary" data-next>시작하기</button>
+                </div>
+              </section>
+      
+              <!-- Step 2: 계정 확인 -->
+              <section class="onb-step" data-step="1">
+                <h1>이 계정이 맞으신가요?</h1>
+                <p>아래 계정으로 메인사이트를 사용합니다. 학교 계정이 맞는지 확인해 주세요.</p>
+                <div class="onb-account">
+                  <div class="onb-account__avatar" data-account-avatar>?</div>
+                  <div>
+                    <div data-account-name>—</div>
+                    <div class="onb-account__email" data-account-email>—</div>
+                  </div>
+                </div>
+                <p class="dim" style="font-size: 12px">
+                  다른 계정이라면 브라우저에서 Google 계정을 전환한 뒤 새로고침하세요.
+                </p>
+                <div class="onb-actions">
+                  <button class="btn" data-prev>이전</button>
+                  <div class="onb-actions__spacer"></div>
+                  <button class="btn btn--primary" data-next>맞아요, 계속하기</button>
+                </div>
+              </section>
+      
+              <!-- Step 3: 권한 안내 -->
+              <section class="onb-step" data-step="2">
+                <h1>어떤 권한이 필요한가요?</h1>
+                <p>
+                  메인사이트는 학교에서 안전하게 쓰일 수 있도록
+                  아래 권한만 사용합니다. 학습과 무관한 정보는 수집하지 않습니다.
+                </p>
+                <div class="onb-perms">
+                  <div class="onb-perm">
+                    <div class="onb-perm__icon">G</div>
+                    <div>
+                      <div class="onb-perm__title">Google Drive</div>
+                      <div class="onb-perm__desc">배경화면 등 사용자 콘텐츠 저장에 사용합니다.</div>
+                    </div>
+                  </div>
+                  <div class="onb-perm">
+                    <div class="onb-perm__icon">S</div>
+                    <div>
+                      <div class="onb-perm__title">Google Sheets</div>
+                      <div class="onb-perm__desc">사용자 설정과 레이아웃을 저장합니다.</div>
+                    </div>
+                  </div>
+                  <div class="onb-perm">
+                    <div class="onb-perm__icon">L</div>
+                    <div>
+                      <div class="onb-perm__title">로컬 캐시</div>
+                      <div class="onb-perm__desc">빠른 로딩을 위해 브라우저에 일부 데이터를 저장합니다.</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="onb-actions">
+                  <button class="btn" data-prev>이전</button>
+                  <div class="onb-actions__spacer"></div>
+                  <button class="btn btn--primary" data-next>이해했어요</button>
+                </div>
+              </section>
+      
+              <!-- Step 4: 기본 환경 설정 -->
+              <section class="onb-step" data-step="3">
+                <h1>기본 환경을 골라볼까요?</h1>
+                <p>나중에 설정에서 언제든 다시 바꿀 수 있어요.</p>
+                <div class="onb-form">
+                  <div class="onb-field">
+                    <label class="onb-field__label" for="onb-name">표시 이름</label>
+                    <input
+                      id="onb-name"
+                      class="input"
+                      type="text"
+                      placeholder="홍길동"
+                      data-name
+                      autocomplete="off"
+                    />
+                  </div>
+                  <div class="onb-field">
+                    <span class="onb-field__label">테마</span>
+                    <div class="theme-toggle" data-theme-toggle>
+                      <button type="button" class="theme-toggle__btn" data-theme-value="light">라이트</button>
+                      <button type="button" class="theme-toggle__btn" data-theme-value="dark">다크</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="onb-actions">
+                  <button class="btn" data-prev>이전</button>
+                  <div class="onb-actions__spacer"></div>
+                  <button class="btn btn--primary" data-next>이대로 시작</button>
+                </div>
+              </section>
+      
+              <!-- Step 5: 완료 -->
+              <section class="onb-step" data-step="4">
+                <div class="onb-success">
+                  <div class="onb-success__check" aria-hidden="true">✓</div>
+                  <h1>준비 완료!</h1>
+                  <p>
+                    이제 메인사이트를 사용할 수 있어요.
+                    앱 아이콘을 눌러 바로 열거나, 검색으로 빠르게 찾아보세요.
+                    설정은 우측 상단의 <b>설정</b>에서 다시 바꿀 수 있어요.
+                  </p>
+                </div>
+                <div class="onb-actions">
+                  <div class="onb-actions__spacer"></div>
+                  <button class="btn btn--primary" data-finish>메인사이트로 이동</button>
+                </div>
+              </section>
+            </div>
+          </main>
+    </section>
+
+    <script src="./js/gas-shim.js"></script>
+    <script src="./js/utils.js"></script>
+    <script src="./js/spa-router.js"></script>
+    <script src="./js/icon-swr.js"></script>
+    <script src="./js/app-icon-pack.js"></script>
+    <script src="./js/api.js"></script>
+    <script src="./js/swr.js"></script>
+    <script src="./js/bootstrap.js"></script>
+    <script src="./js/desktop-chrome-presets.js"></script>
+    <script src="./js/widgets.js"></script>
+    <script src="./js/widgets-search.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/settings.js"></script>
+    <script src="./js/admin.js"></script>
+    <script src="./js/onboarding.js"></script>
+  </body>
+</html>

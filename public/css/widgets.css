@@ -1,0 +1,324 @@
+/* ============================================================
+ * 위젯 카드: 메인 캔버스에 절대 좌표로 배치되는 .desktop-item--widget 안쪽 카드
+ * 배경은 투명 + backdrop 블러, 글자색은 테마(--fg) 또는 desktopChrome 위젯 글자 설정.
+ * ============================================================ */
+
+.widget-card {
+  --widget-glass-blur: 44px;
+  /* 너비/높이는 격자 래퍼·인라인으로 결정 */
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  border-radius: 26px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--desktop-widget-text-fill, var(--fg));
+  background: var(--desktop-widget-tile-bg, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: none;
+  backdrop-filter: blur(var(--widget-glass-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--widget-glass-blur)) saturate(135%);
+  overflow: hidden;
+}
+
+.widget-card__context {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--desktop-widget-text-muted, var(--fg-muted));
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  margin: 0;
+}
+
+.widget-card__footer {
+  flex-shrink: 0;
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: 13px;
+  color: var(--desktop-widget-text-muted, var(--fg-muted));
+}
+
+.widget-card__placeholder {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 8px 4px;
+  color: var(--desktop-widget-text-dim, var(--fg-dim));
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* ---------- 급식 ---------- */
+
+.meal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.meal-list__item {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 4%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+}
+
+.meal-empty {
+  font-size: 14px;
+  color: var(--desktop-widget-text-muted, var(--fg-muted));
+  padding: 10px 4px;
+}
+
+.widget-card__body--meal .meal-widget {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.widget-card__body--meal .meal-widget__nav {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.widget-card__body--meal .meal-widget__tab {
+  flex: 1;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  background: color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 5%, transparent);
+  color: var(--desktop-widget-text-muted, var(--fg-muted));
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.widget-card__body--meal .meal-widget__tab:hover {
+  background: color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 8%, transparent);
+}
+
+.widget-card__body--meal .meal-widget__tab--active {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  color: var(--accent-strong, var(--accent));
+}
+
+.widget-card__body--meal .meal-widget__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.widget-card__body--meal .meal-widget__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.widget-card__body--meal .meal-widget__scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.widget-card__body--meal .meal-widget__day {
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+}
+
+.widget-card__body--meal .meal-widget__day:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 4px;
+}
+
+.widget-card__body--meal .meal-widget__day-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+  color: var(--desktop-widget-text-fill, var(--fg));
+}
+
+.widget-card__body--meal .meal-widget__day-body .meal-empty {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.widget-card__body--meal .meal-calories {
+  font-size: 12px;
+  color: var(--desktop-widget-text-muted, var(--fg-muted));
+}
+
+/* ---------- 검색 위젯 ---------- */
+
+.widget-card.widget-card--search {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: none;
+  padding: 0;
+  gap: 8px;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+.widget-card__body--search {
+  overflow: visible;
+}
+
+.widget-card__body--search .search-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  height: 100%;
+  overflow: visible;
+}
+
+.widget-card__body--search .search-widget__input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 15px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  --search-widget-input-blur: 26px;
+  background: color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 6%, transparent);
+  backdrop-filter: blur(var(--search-widget-input-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--search-widget-input-blur)) saturate(145%);
+  color: var(--desktop-widget-text-fill, var(--fg));
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.widget-card__body--search .search-widget__input:focus {
+  outline: none;
+}
+
+.widget-card__body--search .search-widget__input:focus-visible {
+  outline: none;
+}
+
+:root[data-theme='light'] .widget-card__body--search .search-widget__input,
+:root[data-theme='light'] .widget-card__body--search .search-widget__hit {
+  background: color-mix(in srgb, rgba(236, 240, 247, 0.82) 50%, var(--surface) 50%);
+  color: #000;
+}
+
+:root[data-theme='light'] body[data-bg='1'] .widget-card__body--search .search-widget__input,
+:root[data-theme='light'] body[data-bg='1'] .widget-card__body--search .search-widget__hit {
+  background:
+    linear-gradient(
+      rgba(0, 0, 0, var(--bg-overlay, 0)),
+      rgba(0, 0, 0, var(--bg-overlay, 0))
+    ),
+    color-mix(in srgb, rgba(236, 240, 247, 0.82) 50%, var(--surface) 50%);
+}
+
+:root[data-theme='dark'] body[data-bg='1'] .widget-card__body--search .search-widget__input,
+:root[data-theme='dark'] body[data-bg='1'] .widget-card__body--search .search-widget__hit {
+  background:
+    linear-gradient(
+      rgba(0, 0, 0, var(--bg-overlay, 0)),
+      rgba(0, 0, 0, var(--bg-overlay, 0))
+    ),
+    color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 6%, transparent);
+}
+
+.widget-card__body--search .search-widget__input::placeholder {
+  color: var(--desktop-widget-text-muted, var(--fg-muted));
+}
+
+:root[data-theme='light'] .widget-card__body--search .search-widget__input::placeholder {
+  color: rgba(26, 34, 64, 0.58);
+}
+
+.widget-card__body--search .search-widget__panel {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.widget-card__body--search .search-widget__row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+  overflow: hidden;
+}
+
+.widget-card__body--search .search-widget__hit {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--border) 88%, transparent);
+  --search-widget-input-blur: 26px;
+  background: color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 6%, transparent);
+  backdrop-filter: blur(var(--search-widget-input-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--search-widget-input-blur)) saturate(145%);
+  color: inherit;
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.widget-card__body--search .search-widget__hit-thumb {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--desktop-widget-text-fill, var(--fg)) 10%, transparent);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.widget-card__body--search .search-widget__hit-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.widget-card__body--search .search-widget__hit-name {
+  width: 100%;
+  text-align: center;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,238 @@
+/* ============================================================
+ * 온보딩 화면 전용 스타일
+ * ============================================================ */
+
+.onb-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+}
+
+.onb-card {
+  width: 100%;
+  max-width: 560px;
+  padding: 36px 32px;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  backdrop-filter: blur(var(--blur)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  box-shadow: var(--shadow-lg);
+}
+
+.onb-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.onb-progress__dot {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background var(--duration-base) var(--ease-smooth);
+}
+
+.onb-progress__dot--active {
+  background: linear-gradient(90deg, var(--accent), #ff6ec4);
+}
+
+.onb-progress__dot--done {
+  background: var(--accent);
+}
+
+.onb-step {
+  display: none;
+  animation: onbFade var(--duration-slow) var(--ease-smooth);
+}
+
+.onb-step--active {
+  display: block;
+}
+
+@keyframes onbFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.onb-step h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+.onb-step p {
+  margin: 0 0 14px;
+  color: var(--fg-muted);
+  line-height: 1.6;
+}
+
+.onb-account {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  margin: 12px 0 8px;
+}
+
+.onb-account__avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6f86ff, #ff6ec4);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.onb-account__email {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.onb-perms {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+
+.onb-perm {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+}
+
+.onb-perm__icon {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(138, 140, 255, 0.18);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.onb-perm__title {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.onb-perm__desc {
+  font-size: 13px;
+  color: var(--fg-muted);
+}
+
+.onb-form {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0 4px;
+}
+
+.onb-field {
+  display: grid;
+  gap: 6px;
+}
+
+.onb-field__label {
+  font-size: 12px;
+  color: var(--fg-muted);
+  font-weight: 600;
+}
+
+.theme-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 4px;
+}
+
+.theme-toggle::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc((100% - 24px) / 2);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--accent), #6f86ff);
+  box-shadow: 0 2px 14px color-mix(in srgb, var(--accent) 38%, transparent);
+  transition: left 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.theme-toggle:has(.theme-toggle__btn[data-theme-value='dark'].theme-toggle__btn--active)::before {
+  left: calc(12px + (100% - 24px) / 2);
+}
+
+.theme-toggle__btn {
+  position: relative;
+  z-index: 1;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  color: var(--fg-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    color 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    transform var(--duration-fast) var(--ease-smooth);
+}
+
+.theme-toggle__btn--active {
+  color: #fff;
+}
+
+.onb-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
+  gap: 8px;
+}
+
+.onb-actions__spacer {
+  flex: 1;
+}
+
+.onb-success {
+  text-align: center;
+  padding: 8px 0;
+}
+
+.onb-success__check {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  margin: 0 auto 16px;
+  background: linear-gradient(135deg, var(--accent), #ff6ec4);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  color: #fff;
+  box-shadow: 0 0 40px rgba(138, 140, 255, 0.4);
+}

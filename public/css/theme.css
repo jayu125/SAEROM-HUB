@@ -1,0 +1,82 @@
+/* ============================================================
+ * 테마 변형. <html data-theme="dark|light">에 따라 적용.
+ * 초기값은 라이트(HTML 속성·theme.js·사이트 defaultTheme).
+ * ============================================================ */
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-gradient: radial-gradient(
+      1200px 800px at 10% -10%,
+      rgba(120, 119, 255, 0.18),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 600px at 110% 10%,
+      rgba(255, 110, 196, 0.12),
+      transparent 60%
+    ),
+    radial-gradient(
+      900px 700px at 50% 120%,
+      rgba(64, 224, 208, 0.1),
+      transparent 60%
+    ),
+    linear-gradient(180deg, #f4f6fb 0%, #eef1f8 100%);
+
+  --surface: rgba(255, 255, 255, 0.7);
+  --surface-strong: rgba(255, 255, 255, 0.9);
+  --surface-hover: rgba(255, 255, 255, 0.85);
+  --border: rgba(15, 22, 56, 0.08);
+  --border-strong: rgba(15, 22, 56, 0.16);
+
+  --fg: #1a2240;
+  --fg-muted: rgba(26, 34, 64, 0.7);
+  --fg-dim: rgba(26, 34, 64, 0.45);
+
+  --accent: #5b6cff;
+  --accent-strong: #2a3bd9;
+
+  --shadow-sm: 0 1px 2px rgba(15, 22, 56, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 22, 56, 0.1);
+  --shadow-lg: 0 24px 60px rgba(15, 22, 56, 0.14);
+
+  --taskbar-dock-glass: color-mix(in srgb, rgba(236, 240, 247, 0.82) 50%, var(--surface) 50%);
+}
+
+:root[data-theme='light'] .page > .app-header {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+:root[data-theme='light'] .page:has(.settings-page) > .app-header,
+:root[data-theme='light'] .page:has(.admin-page) > .app-header {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: none;
+  box-shadow: none;
+}
+
+:root[data-theme='light'] ::selection {
+  background: rgba(91, 108, 255, 0.3);
+  color: #0c1330;
+}
+
+:root[data-theme='light'] .desktop__canvas {
+  background-image:
+    radial-gradient(rgba(15, 22, 56, 0.06) 1px, transparent 1px);
+  background-size: var(--grid-cell-w, 112px) var(--grid-cell-h, 120px);
+}
+
+/* 라이트 테마: 설정 페이지 본문은 한 단계 더 회색 톤 · 관리자·온보딩은 기존 중립 네이비 유지 */
+:root[data-theme='light'] .page:has(.settings-page) {
+  --fg: #5a6170;
+  --fg-muted: rgba(90, 97, 112, 0.78);
+  --fg-dim: rgba(90, 97, 112, 0.5);
+}
+
+:root[data-theme='light'] .page:has(.admin-page),
+:root[data-theme='light'] .onb-page {
+  --fg: #353945;
+  --fg-muted: rgba(53, 57, 69, 0.74);
+  --fg-dim: rgba(53, 57, 69, 0.47);
+}
