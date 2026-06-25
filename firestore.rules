@@ -1,0 +1,53 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isCurrentManifest() {
+      return request.resource.data.keys().hasOnly([
+        'schemaVersion',
+        'updatedAt',
+        'savedAt',
+        'reason',
+        'payload'
+      ]);
+    }
+
+    function validManifestDoc() {
+      return isCurrentManifest()
+        && request.resource.data.schemaVersion is int
+        && request.resource.data.updatedAt is string
+        && request.resource.data.savedAt is string
+        && request.resource.data.reason is string
+        && request.resource.data.payload is map
+        && request.resource.data.payload.keys().hasOnly([
+          'schemaVersion',
+          'exportedAt',
+          'updatedAt',
+          'userEmail',
+          'userSettings',
+          'layout',
+          'userApps'
+        ]);
+    }
+
+    match /users/{uid}/manifests/{manifestId} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && manifestId == 'current'
+        && validManifestDoc();
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

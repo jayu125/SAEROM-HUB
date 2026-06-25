@@ -260,6 +260,15 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
   }
 
+  function maxIso(values) {
+    var max = 0;
+    (values || []).forEach(function (v) {
+      var t = Date.parse(v || '');
+      if (Number.isFinite(t) && t > max) max = t;
+    });
+    return max ? new Date(max).toISOString() : nowIso();
+  }
+
   function withStore(mutator) {
     var store = readStore();
     var result = mutator(store);
@@ -278,6 +287,13 @@
 
   function currentEmail() {
     return normalizeEmail(localStorage.getItem(USER_KEY)) || 'admin@school.test';
+  }
+
+  function setCurrentEmail(email) {
+    var n = normalizeEmail(email);
+    if (!n) throw statusError('userEmail is required.', 400);
+    localStorage.setItem(USER_KEY, n);
+    return n;
   }
 
   function nowIso() {
@@ -473,10 +489,10 @@
     var email = currentEmail();
     var row = getUserRow(store, email) || upsertUser(store, email, {});
     var isAdmin = ADMIN_EMAILS.indexOf(email) !== -1;
-    var bgFileId = row.backgroundFileId || '';
-    var bg = bgFileId && store.backgrounds ? store.backgrounds[bgFileId] : null;
     var originalFileId = row.backgroundOriginalFileId || '';
-    var originalBg = originalFileId && store.backgrounds ? store.backgrounds[originalFileId] : null;
+    var bgFileId = row.backgroundFileId || '';
+    var bgUrl = bgFileId ? 'idb:' + bgFileId : '';
+    var originalUrl = originalFileId ? 'idb:' + originalFileId : '';
     return {
       email: email,
       displayName: row.displayName || email,
@@ -485,9 +501,9 @@
       onboarded: row.onboarded === true,
       theme: row.theme || 'light',
       backgroundFileId: bgFileId,
-      backgroundUrl: bg && bg.dataUrl ? bg.dataUrl : '',
+      backgroundUrl: bgUrl,
       backgroundOriginalFileId: originalFileId,
-      backgroundOriginalUrl: originalBg && originalBg.dataUrl ? originalBg.dataUrl : '',
+      backgroundOriginalUrl: originalUrl,
       backgroundBlur: Number.isFinite(row.backgroundBlur) ? row.backgroundBlur : 0,
       backgroundBrightness: Number.isFinite(row.backgroundBrightness) ? row.backgroundBrightness : 1,
       backgroundOverlay: Number.isFinite(row.backgroundOverlay) ? row.backgroundOverlay : 0,
@@ -498,6 +514,97 @@
       desktopChrome: sanitizeDesktopChrome(row.desktopChrome),
       appLaunchCounts: row.appLaunchCounts && typeof row.appLaunchCounts === 'object' ? clone(row.appLaunchCounts) : {},
     };
+  }
+
+  function userSettingsForManifest(store, email) {
+    var row = getUserRow(store, email) || upsertUser(store, email, {});
+    return {
+      userEmail: normalizeEmail(row.userEmail || email),
+      displayName: row.displayName || '',
+      role: row.role || 'student',
+      onboarded: row.onboarded === true,
+      theme: row.theme || 'light',
+      hasLocalBackground: !!row.backgroundFileId,
+      backgroundBlur: Number.isFinite(row.backgroundBlur) ? row.backgroundBlur : 0,
+      backgroundBrightness: Number.isFinite(row.backgroundBrightness) ? row.backgroundBrightness : 1,
+      backgroundOverlay: Number.isFinite(row.backgroundOverlay) ? row.backgroundOverlay : 0,
+      desktopGridW: clampNumber(row.desktopGridW, GRID.wMin, GRID.wMax, GRID.wDef),
+      desktopGridH: clampNumber(row.desktopGridH, GRID.hMin, GRID.hMax, GRID.hDef),
+      desktopPageCount: clampNumber(row.desktopPageCount, GRID.pageCountMin, GRID.pageCountMax, GRID.pageCountDef),
+      desktopPageGap: clampNumber(row.desktopPageGap, GRID.pageGapMin, GRID.pageGapMax, GRID.pageGapDef),
+      desktopChrome: sanitizeDesktopChrome(row.desktopChrome),
+      appLaunchCounts: row.appLaunchCounts && typeof row.appLaunchCounts === 'object' ? clone(row.appLaunchCounts) : {},
+      updatedAt: row.updatedAt || nowIso(),
+    };
+  }
+
+  function exportCloudManifestFromStore(store, email) {
+    var n = normalizeEmail(email || currentEmail());
+    var settings = userSettingsForManifest(store, n);
+    var layout = getUserLayoutFromStore(store, n);
+    var userApps = listUserAppsFromStore(store, n);
+    var times = [settings.updatedAt]
+      .concat(layout.map(function (r) { return r.updatedAt; }))
+      .concat(userApps.map(function (r) { return r.updatedAt; }));
+    return {
+      schemaVersion: 1,
+      exportedAt: nowIso(),
+      updatedAt: maxIso(times),
+      userEmail: n,
+      userSettings: settings,
+      layout: layout,
+      userApps: userApps,
+    };
+  }
+
+  function importCloudManifestIntoStore(store, manifest) {
+    if (!manifest || typeof manifest !== 'object') {
+      throw statusError('Invalid cloud manifest.', 400);
+    }
+    var n = normalizeEmail(manifest.userEmail || currentEmail());
+    if (!n) throw statusError('Cloud manifest userEmail is required.', 400);
+    var settings = manifest.userSettings || {};
+    var patch = {
+      userEmail: n,
+      displayName: String(settings.displayName || n),
+      role: settings.role === 'admin' ? 'admin' : 'student',
+      onboarded: settings.onboarded === true,
+      theme: settings.theme === 'dark' ? 'dark' : 'light',
+      backgroundBlur: clampFloat(settings.backgroundBlur, 0, 30, 0),
+      backgroundBrightness: clampFloat(settings.backgroundBrightness, 0.2, 1.2, 1),
+      backgroundOverlay: clampFloat(settings.backgroundOverlay, 0, 0.85, 0),
+      desktopGridW: clampNumber(settings.desktopGridW, GRID.wMin, GRID.wMax, GRID.wDef),
+      desktopGridH: clampNumber(settings.desktopGridH, GRID.hMin, GRID.hMax, GRID.hDef),
+      desktopPageCount: clampNumber(settings.desktopPageCount, GRID.pageCountMin, GRID.pageCountMax, GRID.pageCountDef),
+      desktopPageGap: clampNumber(settings.desktopPageGap, GRID.pageGapMin, GRID.pageGapMax, GRID.pageGapDef),
+      desktopChrome: sanitizeDesktopChrome(settings.desktopChrome),
+      appLaunchCounts: settings.appLaunchCounts && typeof settings.appLaunchCounts === 'object' ? clone(settings.appLaunchCounts) : {},
+      updatedAt: settings.updatedAt || manifest.updatedAt || nowIso(),
+    };
+    upsertUser(store, n, patch);
+    replaceUserLayoutInStore(store, n, Array.isArray(manifest.layout) ? manifest.layout : []);
+
+    var allUserApps = sheet(store, 'userApps').filter(function (r) {
+      return normalizeEmail(r.userEmail) !== n;
+    });
+    (Array.isArray(manifest.userApps) ? manifest.userApps : []).forEach(function (raw) {
+      if (!raw || !raw.name || !raw.url) return;
+      allUserApps.push({
+        userEmail: n,
+        appId: String(raw.appId || randomId('u_')),
+        name: String(raw.name || '').slice(0, 120),
+        url: cleanOptionalHttpUrl(raw.url),
+        iconUrl: cleanOptionalHttpUrl(raw.iconUrl),
+        tags: parseTags(raw.tags),
+        enabled: raw.enabled !== false,
+        sortOrder: Number.isFinite(Number(raw.sortOrder)) ? Number(raw.sortOrder) : 9999,
+        createdAt: raw.createdAt || nowIso(),
+        updatedAt: raw.updatedAt || manifest.updatedAt || nowIso(),
+      });
+    });
+    store.sheets.userApps = allUserApps;
+    setCurrentEmail(n);
+    return exportCloudManifestFromStore(store, n);
   }
 
   function requireAdmin(store) {
@@ -608,6 +715,11 @@
     return input || {};
   }
 
+  function stripIdbRef(url) {
+    var s = String(url || '');
+    return s.indexOf('idb:') === 0 ? s.slice(4) : s;
+  }
+
   function addDaysIso(iso, delta) {
     var p = iso.split('-').map(Number);
     var d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + delta));
@@ -665,6 +777,23 @@
   }
 
   var registry = {
+    setCurrentUserEmail: function (email) {
+      return withStore(function (store) {
+        var n = setCurrentEmail(email);
+        upsertUser(store, n, {});
+        return currentUserFromStore(store);
+      });
+    },
+    exportCloudManifest: function () {
+      return withStore(function (store) {
+        return exportCloudManifestFromStore(store, currentEmail());
+      });
+    },
+    importCloudManifest: function (manifest) {
+      return withStore(function (store) {
+        return importCloudManifestIntoStore(store, manifest);
+      });
+    },
     getBootstrap: function () {
       return withStore(function (store) {
         var user = currentUserFromStore(store);
@@ -945,31 +1074,17 @@
     uploadBackground: function (input) {
       return withStore(function (store) {
         input = normalizeUploadInput(input);
-        var dataUrl = String(input.dataUrl || '');
-        var meta = dataUrlMeta(dataUrl);
-        var fileId = randomId('bg_');
-        store.backgrounds[fileId] = {
-          fileId: fileId,
-          dataUrl: dataUrl,
-          name: String(input.name || 'background'),
-          contentType: meta.mimeType,
-          size: meta.size,
-          createdAt: nowIso(),
+        var ref = String(input.dataUrl || '');
+        var meta = {
+          mimeType: String(input.contentType || 'application/octet-stream'),
+          size: Number.isFinite(Number(input.size)) ? Number(input.size) : 0,
         };
+        var fileId = ref ? stripIdbRef(ref) : '';
         var prev = getUserRow(store, currentEmail());
-        var originalFileId = prev && prev.backgroundOriginalFileId ? prev.backgroundOriginalFileId : '';
-        var originalDataUrl = String(input.originalDataUrl || '');
-        if (originalDataUrl) {
-          var originalMeta = dataUrlMeta(originalDataUrl);
-          originalFileId = randomId('bg_src_');
-          store.backgrounds[originalFileId] = {
-            fileId: originalFileId,
-            dataUrl: originalDataUrl,
-            name: String(input.originalName || input.name || 'background-original'),
-            contentType: originalMeta.mimeType,
-            size: originalMeta.size,
-            createdAt: nowIso(),
-          };
+        var originalRef = String(input.originalDataUrl || '');
+        var originalFileId = originalRef ? stripIdbRef(originalRef) : '';
+        if (!fileId) throw statusError('background image reference is required.', 400);
+        if (originalRef) {
           if (
             prev &&
             prev.backgroundOriginalFileId &&
@@ -987,12 +1102,9 @@
         });
         return {
           fileId: fileId,
-          url: dataUrl,
+          url: 'idb:' + fileId,
           originalFileId: originalFileId,
-          originalUrl:
-            originalFileId && store.backgrounds[originalFileId]
-              ? store.backgrounds[originalFileId].dataUrl
-              : '',
+          originalUrl: originalFileId ? 'idb:' + originalFileId : '',
           contentType: meta.mimeType,
           size: meta.size,
           user: currentUserFromStore(store),
@@ -1002,8 +1114,6 @@
     removeBackground: function () {
       return withStore(function (store) {
         var row = getUserRow(store, currentEmail());
-        if (row && row.backgroundFileId) delete store.backgrounds[row.backgroundFileId];
-        if (row && row.backgroundOriginalFileId) delete store.backgrounds[row.backgroundOriginalFileId];
         upsertUser(store, currentEmail(), {
           backgroundFileId: '',
           backgroundOriginalFileId: '',

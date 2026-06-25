@@ -412,6 +412,61 @@
                       </div>
                     </div>
                   </section>
+
+                  <section class="settings-section">
+                    <h2>클라우드 동기화</h2>
+                    <div class="cloud-sync-card" data-cloud-sync-card>
+                      <div class="cloud-sync-card__head">
+                        <div>
+                          <div class="settings-row__label" data-cloud-sync-title>로컬 전용</div>
+                          <div class="settings-row__hint" data-cloud-sync-message>
+                            클라우드 동기화가 꺼져 있어요.
+                          </div>
+                        </div>
+                        <div class="settings-row__control cloud-sync-card__actions">
+                          <button class="btn" type="button" data-action="cloud-signin">Google 로그인</button>
+                          <button class="btn" type="button" data-action="cloud-pull">서버에서 가져오기</button>
+                          <button class="btn btn--primary" type="button" data-action="cloud-push">지금 동기화</button>
+                          <button class="btn" type="button" data-action="cloud-signout">로그아웃</button>
+                        </div>
+                      </div>
+                      <div class="cloud-config">
+                        <label class="cloud-config__toggle">
+                          <input type="checkbox" data-cloud-config-enabled />
+                          <span>Firebase 기반 클라우드 동기화 켜기</span>
+                        </label>
+                        <div class="cloud-config__grid">
+                          <label class="cloud-config__field">
+                            <span class="settings-row__label">API Key</span>
+                            <input class="input" type="text" autocomplete="off" data-cloud-config-field="apiKey" />
+                          </label>
+                          <label class="cloud-config__field">
+                            <span class="settings-row__label">Auth Domain</span>
+                            <input class="input" type="text" autocomplete="off" data-cloud-config-field="authDomain" />
+                          </label>
+                          <label class="cloud-config__field">
+                            <span class="settings-row__label">Project ID</span>
+                            <input class="input" type="text" autocomplete="off" data-cloud-config-field="projectId" />
+                          </label>
+                          <label class="cloud-config__field">
+                            <span class="settings-row__label">App ID</span>
+                            <input class="input" type="text" autocomplete="off" data-cloud-config-field="appId" />
+                          </label>
+                          <label class="cloud-config__field">
+                            <span class="settings-row__label">Storage Bucket</span>
+                            <input class="input" type="text" autocomplete="off" data-cloud-config-field="storageBucket" />
+                          </label>
+                        </div>
+                        <div class="settings-row__hint cloud-config__hint">
+                          배경화면 이미지는 서버에 올라가지 않고 현재 기기에만 저장됩니다.
+                        </div>
+                        <div class="cloud-config__actions">
+                          <button class="btn btn--primary" type="button" data-action="cloud-config-save">설정 저장</button>
+                          <button class="btn" type="button" data-action="cloud-config-reset">설정 초기화</button>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
       
                   <section class="settings-section">
                     <h2>프로필</h2>
@@ -887,11 +942,11 @@
       
               <!-- Step 1: 환영 -->
               <section class="onb-step" data-step="0">
-                <h1>메인사이트에 오신 걸 환영합니다</h1>
+                <div class="onb-eyebrow">SAEROM HUB</div>
+                <h1>내 화면을 그대로 이어서 사용해요.</h1>
                 <p>
-                  학교 Chromebook에서 자주 쓰는 서비스와 도구를
-                  한 화면에서 빠르게 열어볼 수 있는 개인용 데스크톱입니다.
-                  앱 런처, 위젯, 배경화면 등을 본인 스타일로 꾸밀 수 있어요.
+                  자주 쓰는 앱, 위젯, 배경화면 설정을 계정에 연결합니다.
+                  새 기기에서도 같은 화면으로 시작할 수 있어요.
                 </p>
                 <div class="onb-actions">
                   <div class="onb-actions__spacer"></div>
@@ -901,52 +956,62 @@
       
               <!-- Step 2: 계정 확인 -->
               <section class="onb-step" data-step="1">
-                <h1>이 계정이 맞으신가요?</h1>
-                <p>아래 계정으로 메인사이트를 사용합니다. 학교 계정이 맞는지 확인해 주세요.</p>
-                <div class="onb-account">
+                <div class="onb-eyebrow">계정</div>
+                <h1 data-cloud-account-title>로그인이 필요해요.</h1>
+                <p data-cloud-account-copy>
+                  같은 Google 계정으로 로그인하면 저장된 화면을 불러올 수 있어요.
+                </p>
+                <div class="onb-account" data-cloud-account-box hidden>
                   <div class="onb-account__avatar" data-account-avatar>?</div>
                   <div>
                     <div data-account-name>—</div>
                     <div class="onb-account__email" data-account-email>—</div>
                   </div>
                 </div>
-                <p class="dim" style="font-size: 12px">
-                  다른 계정이라면 브라우저에서 Google 계정을 전환한 뒤 새로고침하세요.
-                </p>
+                <div class="onb-login-panel" data-cloud-login-panel hidden>
+                  <div class="onb-login-panel__status" data-cloud-login-status>
+                    Google 로그인이 필요합니다.
+                  </div>
+                  <button class="btn btn--primary" type="button" data-cloud-login>
+                    Google 로그인
+                  </button>
+                </div>
                 <div class="onb-actions">
                   <button class="btn" data-prev>이전</button>
                   <div class="onb-actions__spacer"></div>
-                  <button class="btn btn--primary" data-next>맞아요, 계속하기</button>
+                  <button class="btn btn--primary" data-next data-cloud-account-next disabled>
+                    로그인 후 계속
+                  </button>
                 </div>
               </section>
       
               <!-- Step 3: 권한 안내 -->
               <section class="onb-step" data-step="2">
-                <h1>어떤 권한이 필요한가요?</h1>
+                <div class="onb-eyebrow">저장 범위</div>
+                <h1>필요한 정보만 동기화해요.</h1>
                 <p>
-                  메인사이트는 학교에서 안전하게 쓰일 수 있도록
-                  아래 권한만 사용합니다. 학습과 무관한 정보는 수집하지 않습니다.
+                  서버에는 설정 명세만 저장합니다. 배경화면 이미지는 현재 기기에만 남습니다.
                 </p>
                 <div class="onb-perms">
                   <div class="onb-perm">
                     <div class="onb-perm__icon">G</div>
                     <div>
-                      <div class="onb-perm__title">Google Drive</div>
-                      <div class="onb-perm__desc">배경화면 등 사용자 콘텐츠 저장에 사용합니다.</div>
+                      <div class="onb-perm__title">계정</div>
+                      <div class="onb-perm__desc">동기화할 사용자를 구분합니다.</div>
                     </div>
                   </div>
                   <div class="onb-perm">
-                    <div class="onb-perm__icon">S</div>
+                    <div class="onb-perm__icon">F</div>
                     <div>
-                      <div class="onb-perm__title">Google Sheets</div>
-                      <div class="onb-perm__desc">사용자 설정과 레이아웃을 저장합니다.</div>
+                      <div class="onb-perm__title">설정 명세</div>
+                      <div class="onb-perm__desc">레이아웃, 앱, 화면 설정을 저장합니다.</div>
                     </div>
                   </div>
                   <div class="onb-perm">
                     <div class="onb-perm__icon">L</div>
                     <div>
-                      <div class="onb-perm__title">로컬 캐시</div>
-                      <div class="onb-perm__desc">빠른 로딩을 위해 브라우저에 일부 데이터를 저장합니다.</div>
+                      <div class="onb-perm__title">로컬 이미지</div>
+                      <div class="onb-perm__desc">배경화면은 이 브라우저에만 저장됩니다.</div>
                     </div>
                   </div>
                 </div>
@@ -959,8 +1024,9 @@
       
               <!-- Step 4: 기본 환경 설정 -->
               <section class="onb-step" data-step="3">
-                <h1>기본 환경을 골라볼까요?</h1>
-                <p>나중에 설정에서 언제든 다시 바꿀 수 있어요.</p>
+                <div class="onb-eyebrow">기본 설정</div>
+                <h1>처음 보일 이름과 테마를 정해요.</h1>
+                <p>나중에 설정에서 다시 바꿀 수 있어요.</p>
                 <div class="onb-form">
                   <div class="onb-field">
                     <label class="onb-field__label" for="onb-name">표시 이름</label>
@@ -992,16 +1058,15 @@
               <section class="onb-step" data-step="4">
                 <div class="onb-success">
                   <div class="onb-success__check" aria-hidden="true">✓</div>
-                  <h1>준비 완료!</h1>
+                  <h1>준비가 끝났어요.</h1>
                   <p>
-                    이제 메인사이트를 사용할 수 있어요.
-                    앱 아이콘을 눌러 바로 열거나, 검색으로 빠르게 찾아보세요.
-                    설정은 우측 상단의 <b>설정</b>에서 다시 바꿀 수 있어요.
+                    지금 화면이 이 계정의 기본 화면으로 저장됩니다.
+                    다음 접속부터 바로 이어서 사용할 수 있어요.
                   </p>
                 </div>
                 <div class="onb-actions">
                   <div class="onb-actions__spacer"></div>
-                  <button class="btn btn--primary" data-finish>메인사이트로 이동</button>
+                  <button class="btn btn--primary" data-finish>시작하기</button>
                 </div>
               </section>
             </div>
@@ -1009,8 +1074,12 @@
     </section>
 
     <script src="./js/gas-shim.js"></script>
+    <script src="./js/asset-store.js"></script>
+    <script src="./js/cloud-config.js"></script>
+    <script src="./js/cloud-firebase.js"></script>
     <script src="./js/utils.js"></script>
     <script src="./js/spa-router.js"></script>
+    <script src="./js/auth-guard.js"></script>
     <script src="./js/icon-swr.js"></script>
     <script src="./js/app-icon-pack.js"></script>
     <script src="./js/api.js"></script>

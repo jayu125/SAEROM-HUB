@@ -12,6 +12,8 @@
    */
 
   var CACHE_KEY = 'mainsite.background.v1';
+  var IDB_PREFIX = 'idb:';
+  var pendingState = null;
 
   // 캐시 형식: { url, blur, brightness, overlay }
   function readCache() {
@@ -48,6 +50,20 @@
     }
   }
 
+  function assetStoreReady() {
+    return !!(
+      window.assetStore && typeof window.assetStore.getObjectUrl === 'function'
+    );
+  }
+
+  function isIdbRef(url) {
+    return String(url || '').indexOf(IDB_PREFIX) === 0;
+  }
+
+  function stripIdbRef(url) {
+    return String(url || '').slice(IDB_PREFIX.length);
+  }
+
   /** GAS HtmlService iframe + cross-origin URL 이면 서버 프록시로 dataURL 변환 후 적용. */
   var proxyPromises = Object.create(null);
 
@@ -76,6 +92,20 @@
    */
   function resolveUsableUrl(url, cb) {
     if (!url) return cb('');
+    if (isIdbRef(url)) {
+      if (!window.assetStore || typeof window.assetStore.getObjectUrl !== 'function') {
+        return cb('');
+      }
+      window.assetStore.getObjectUrl(stripIdbRef(url)).then(
+        function (resolved) {
+          cb(resolved || '');
+        },
+        function () {
+          cb('');
+        },
+      );
+      return;
+    }
     if (!shouldProxyThroughGas(url)) return cb(url);
 
     if (!window.api || typeof window.api.fetchIconData !== 'function') {
@@ -126,6 +156,11 @@
   function apply(state) {
     var s = state || {};
     var url = s.url || '';
+    if (isIdbRef(url) && !assetStoreReady()) {
+      pendingState = s;
+      return;
+    }
+    pendingState = null;
     // GAS 환경에서는 cross-origin 외부 URL을 그대로 쓸 수 없으므로 우회 경로 적용.
     resolveUsableUrl(url, function (resolved) {
       applyComputed(resolved, s);
@@ -162,6 +197,11 @@
   }
 
   applyFromCache();
+
+  window.addEventListener('mainsite:asset-store-ready', function () {
+    var next = pendingState || readCache();
+    if (next) apply(next);
+  });
 
   // bootstrap 데이터가 도착하면 신선 값으로 갱신.
   function syncFromUser(user) {

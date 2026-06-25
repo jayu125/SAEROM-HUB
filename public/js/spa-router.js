@@ -77,8 +77,14 @@
     var sections = document.querySelectorAll('[data-spa-page]');
     sections.forEach(function (section) {
       var on = section.getAttribute('data-spa-page') === page;
+      if (!on && section.contains(document.activeElement)) {
+        try {
+          document.activeElement.blur();
+        } catch (_err) {}
+      }
       section.hidden = !on;
       section.setAttribute('aria-hidden', on ? 'false' : 'true');
+      if ('inert' in section) section.inert = !on;
     });
     if (document.body) document.body.setAttribute('data-page', page);
   }

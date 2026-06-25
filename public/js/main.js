@@ -86,6 +86,14 @@
   var PAGE_HEADER_H = 28;
   /** 편집 모드 캔버스 하단 +버튼 영역(px) — 페이지 추가 트리거. */
   var ADD_PAGE_BTN_H = 56;
+  /**
+   * 편집 모드의 최소 논리 작업대 크기.
+   * 창을 좁힌 상태에서도 크롬북급 격자를 유지하고, 부족한 영역은 스크롤로 접근한다.
+   */
+  var EDIT_GRID_MIN_VIEWPORT_W = 1024;
+  var EDIT_GRID_MIN_VIEWPORT_H = 720;
+  var EDIT_GRID_SAFE_GAP_X = 48;
+  var EDIT_GRID_SAFE_GAP_Y = 96;
 
   function clampPageIndex(n) {
     var x = Number(n);
@@ -2159,10 +2167,16 @@
     var canvas = _getCanvas();
     if (!canvas) return;
 
+    if (!state.editMode && canvas.style.minWidth) {
+      canvas.style.minWidth = '';
+    }
     var viewportWidth = canvas.clientWidth;
-    var requiredCols = state.editMode ? requiredCanonicalCols() : 1;
+    var viewportH = currentVisualViewportH(720);
+    var requiredCols = state.editMode ? requiredEditCols(viewportWidth) : 1;
     var requiredWidth = requiredCols * state.gridCellW + LEGACY_CANVAS_PAD_X * 2;
-    canvas.style.minWidth = state.editMode ? requiredWidth + 'px' : '';
+    if (state.editMode) {
+      canvas.style.minWidth = requiredWidth + 'px';
+    }
     var width = Math.max(viewportWidth, state.editMode ? requiredWidth : 0);
     state.canvasCols = Math.max(
       1,
@@ -2177,13 +2191,10 @@
     canvas.style.setProperty('--desktop-page-gap', state.pageGap + 'px');
     canvas.style.setProperty('--desktop-page-header-h', PAGE_HEADER_H + 'px');
 
-    // 한 페이지의 row 수: 1페이지 본문이 최소 보이는 뷰포트에 맞도록 산출.
-    var viewportH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 720;
-    var pageBodyTarget = Math.max(360, viewportH - 220);
-    state.pageRowsBase = Math.max(
-      4,
-      Math.floor(pageBodyTarget / state.gridCellH),
-    );
+    // 한 페이지의 row 수: 보기 모드는 현재 뷰포트, 편집 모드는 기기 기준 논리 작업대를 유지.
+    state.pageRowsBase = state.editMode
+      ? requiredEditRows(viewportH)
+      : rowsForViewportHeight(viewportH);
     state.canvasRows = state.pageRowsBase;
 
     state.pageCount = clampDesktopSpan(
@@ -2346,6 +2357,88 @@
       maxCols = Math.max(maxCols, Math.ceil(col + span));
     });
     return Math.max(1, maxCols);
+  }
+
+  function requiredCanonicalRows() {
+    var maxRows = 1;
+    state.items.forEach(function (it) {
+      if (!it || it.removed) return;
+      var row = Number.isFinite(it.canonicalRow) ? it.canonicalRow : it.row;
+      var span = Number.isFinite(it.rowSpan) ? it.rowSpan : APP_ROWS;
+      maxRows = Math.max(maxRows, Math.ceil(row + span));
+    });
+    return Math.max(1, maxRows);
+  }
+
+  function currentVisualViewportW(fallback) {
+    var vv = window.visualViewport;
+    var w = vv && Number.isFinite(vv.width) ? vv.width : window.innerWidth;
+    if (!Number.isFinite(w) || w <= 0) w = fallback || EDIT_GRID_MIN_VIEWPORT_W;
+    return w;
+  }
+
+  function currentVisualViewportH(fallback) {
+    var vv = window.visualViewport;
+    var h = vv && Number.isFinite(vv.height) ? vv.height : window.innerHeight;
+    if (!Number.isFinite(h) || h <= 0) h = fallback || EDIT_GRID_MIN_VIEWPORT_H;
+    return h;
+  }
+
+  function deviceViewportW(fallback) {
+    var s = window.screen || {};
+    var w = Number(s.availWidth) || Number(s.width) || 0;
+    if (!Number.isFinite(w) || w <= 0) w = fallback || currentVisualViewportW();
+    return w;
+  }
+
+  function deviceViewportH(fallback) {
+    var s = window.screen || {};
+    var h = Number(s.availHeight) || Number(s.height) || 0;
+    if (!Number.isFinite(h) || h <= 0) h = fallback || currentVisualViewportH();
+    return h;
+  }
+
+  function colsForViewportWidth(width) {
+    return Math.max(
+      1,
+      Math.floor((Math.max(0, width) - LEGACY_CANVAS_PAD_X * 2) / state.gridCellW),
+    );
+  }
+
+  function rowsForViewportHeight(height) {
+    var pageBodyTarget = Math.max(360, height - 220);
+    return Math.max(4, Math.floor(pageBodyTarget / state.gridCellH));
+  }
+
+  function editReferenceWidth(viewportWidth) {
+    var viewport = Math.max(
+      EDIT_GRID_MIN_VIEWPORT_W,
+      currentVisualViewportW(viewportWidth),
+      deviceViewportW(viewportWidth),
+    );
+    return Math.max(
+      state.gridCellW + LEGACY_CANVAS_PAD_X * 2,
+      viewport - EDIT_GRID_SAFE_GAP_X,
+    );
+  }
+
+  function editReferenceHeight(viewportHeight) {
+    var viewport = Math.max(
+      EDIT_GRID_MIN_VIEWPORT_H,
+      currentVisualViewportH(viewportHeight),
+      deviceViewportH(viewportHeight),
+    );
+    return Math.max(state.gridCellH + 360, viewport - EDIT_GRID_SAFE_GAP_Y);
+  }
+
+  function requiredEditCols(viewportWidth) {
+    var referenceW = editReferenceWidth(viewportWidth);
+    return Math.max(requiredCanonicalCols(), colsForViewportWidth(referenceW));
+  }
+
+  function requiredEditRows(viewportHeight) {
+    var referenceH = editReferenceHeight(viewportHeight);
+    return Math.max(requiredCanonicalRows(), rowsForViewportHeight(referenceH));
   }
 
   function itemDisplayPage(it) {
@@ -3002,7 +3095,10 @@
       }
       if (pageCountChanged && window.api && window.api.updateUserSettings) {
         window.api
-          .updateUserSettings({ desktopPageCount: pageCountToSave })
+          .updateUserSettings(
+            { desktopPageCount: pageCountToSave },
+            { skipCloudSync: true }
+          )
           .then(function () {}, function () {});
       }
     }

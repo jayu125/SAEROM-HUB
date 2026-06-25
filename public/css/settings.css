@@ -405,6 +405,93 @@
   border-radius: var(--radius-md);
 }
 
+.cloud-sync-card {
+  display: grid;
+  gap: 16px;
+}
+
+.cloud-sync-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.cloud-sync-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cloud-config {
+  display: grid;
+  gap: 14px;
+}
+
+.cloud-config__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.cloud-config__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.cloud-config__field {
+  display: grid;
+  gap: 6px;
+}
+
+.cloud-config__field .input {
+  width: 100%;
+}
+
+.cloud-config__hint {
+  margin: 0;
+}
+
+.cloud-config__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cloud-sync-card[data-status='disabled'] [data-action='cloud-signin'],
+.cloud-sync-card[data-status='not-configured'] [data-action='cloud-signin'],
+.cloud-sync-card[data-status='signed-out'] [data-action='cloud-signout'],
+.cloud-sync-card[data-status='signed-out'] [data-action='cloud-pull'],
+.cloud-sync-card[data-status='signed-out'] [data-action='cloud-push'] {
+  display: none;
+}
+
+.cloud-sync-card[data-status='signed-in'] [data-action='cloud-signin'],
+.cloud-sync-card[data-status='synced'] [data-action='cloud-signin'],
+.cloud-sync-card[data-status='syncing'] [data-action='cloud-signin'] {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .cloud-sync-card__head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cloud-sync-card__actions {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .cloud-config__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .toast {
   position: fixed;
   bottom: 24px;

@@ -6,26 +6,24 @@
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 32px 16px;
+  padding: 32px 20px;
 }
 
 .onb-card {
   width: 100%;
-  max-width: 560px;
-  padding: 36px 32px;
-  border-radius: var(--radius-lg);
+  max-width: 480px;
+  padding: 40px 32px 32px;
+  border-radius: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  backdrop-filter: blur(var(--blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-md);
 }
 
 .onb-progress {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
 .onb-progress__dot {
@@ -37,7 +35,7 @@
 }
 
 .onb-progress__dot--active {
-  background: linear-gradient(90deg, var(--accent), #ff6ec4);
+  background: var(--accent);
 }
 
 .onb-progress__dot--done {
@@ -46,7 +44,7 @@
 
 .onb-step {
   display: none;
-  animation: onbFade var(--duration-slow) var(--ease-smooth);
+  animation: onbFade 250ms var(--ease-smooth);
 }
 
 .onb-step--active {
@@ -65,54 +63,96 @@
 }
 
 .onb-step h1 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 26px;
-  letter-spacing: -0.01em;
+  line-height: 1.38;
+  font-weight: 700;
+  letter-spacing: 0;
 }
 
 .onb-step p {
-  margin: 0 0 14px;
+  margin: 0 0 20px;
   color: var(--fg-muted);
-  line-height: 1.6;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.onb-eyebrow {
+  margin-bottom: 10px;
+  color: var(--fg-dim);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.54;
 }
 
 .onb-account {
   display: flex;
   align-items: center;
   gap: 14px;
+  min-height: 68px;
   padding: 14px 16px;
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  margin: 12px 0 8px;
+  margin: 20px 0 0;
 }
 
 .onb-account__avatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #6f86ff, #ff6ec4);
+  background: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 700;
+  color: #fff;
 }
 
 .onb-account__email {
   font-size: 13px;
+  line-height: 1.54;
   color: var(--fg-muted);
+}
+
+.onb-login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 72px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-strong);
+  margin-top: 20px;
+}
+
+.onb-login-panel__status {
+  min-width: 0;
+  font-size: 14px;
+  color: var(--fg-muted);
+  line-height: 1.57;
+}
+
+@media (max-width: 560px) {
+  .onb-login-panel {
+    align-items: stretch;
+    flex-direction: column;
+  }
 }
 
 .onb-perms {
   display: grid;
   gap: 10px;
-  margin: 16px 0 4px;
+  margin: 20px 0 0;
 }
 
 .onb-perm {
   display: flex;
   gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
+  min-height: 64px;
+  padding: 14px 16px;
+  border-radius: 12px;
   background: var(--surface-strong);
   border: 1px solid var(--border);
 }
@@ -121,40 +161,51 @@
   flex-shrink: 0;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
+  border-radius: 999px;
   display: grid;
   place-items: center;
-  background: rgba(138, 140, 255, 0.18);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
   color: var(--accent-strong);
   font-weight: 700;
+  font-size: 13px;
 }
 
 .onb-perm__title {
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15px;
+  line-height: 1.5;
   margin-bottom: 2px;
 }
 
 .onb-perm__desc {
   font-size: 13px;
+  line-height: 1.54;
   color: var(--fg-muted);
 }
 
 .onb-form {
   display: grid;
-  gap: 14px;
-  margin: 18px 0 4px;
+  gap: 16px;
+  margin: 22px 0 0;
 }
 
 .onb-field {
   display: grid;
-  gap: 6px;
+  gap: 8px;
 }
 
 .onb-field__label {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 1.54;
   color: var(--fg-muted);
   font-weight: 600;
+}
+
+.onb-card .input {
+  min-height: 52px;
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: 16px;
 }
 
 .theme-toggle {
@@ -164,7 +215,7 @@
   gap: 8px;
   background: var(--surface-strong);
   border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  border-radius: 14px;
   padding: 4px;
 }
 
@@ -175,10 +226,10 @@
   bottom: 4px;
   left: 4px;
   width: calc((100% - 24px) / 2);
-  border-radius: var(--radius-pill);
-  background: linear-gradient(135deg, var(--accent), #6f86ff);
-  box-shadow: 0 2px 14px color-mix(in srgb, var(--accent) 38%, transparent);
-  transition: left 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+  border-radius: 10px;
+  background: var(--accent);
+  box-shadow: var(--shadow-sm);
+  transition: left 250ms var(--ease-smooth);
   z-index: 0;
   pointer-events: none;
 }
@@ -190,9 +241,11 @@
 .theme-toggle__btn {
   position: relative;
   z-index: 1;
-  padding: 8px 12px;
-  border-radius: var(--radius-pill);
-  font-size: 13px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--fg-muted);
   background: transparent;
   border: none;
@@ -211,28 +264,85 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 28px;
-  gap: 8px;
+  margin-top: 32px;
+  gap: 10px;
 }
 
 .onb-actions__spacer {
   flex: 1;
 }
 
+.onb-card .btn {
+  min-height: 48px;
+  justify-content: center;
+  border-radius: 14px;
+  padding: 0 18px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.onb-card .btn--primary {
+  min-height: 56px;
+  border-radius: 16px;
+}
+
+.onb-card .btn:disabled {
+  cursor: default;
+  opacity: 0.45;
+  transform: none;
+}
+
 .onb-success {
   text-align: center;
-  padding: 8px 0;
+  padding: 8px 0 0;
 }
 
 .onb-success__check {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  margin: 0 auto 16px;
-  background: linear-gradient(135deg, var(--accent), #ff6ec4);
+  margin: 0 auto 20px;
+  background: var(--accent);
   display: grid;
   place-items: center;
   font-size: 30px;
   color: #fff;
-  box-shadow: 0 0 40px rgba(138, 140, 255, 0.4);
+  box-shadow: var(--shadow-md);
+}
+
+@media (max-width: 560px) {
+  .onb-page {
+    align-items: stretch;
+    padding: 20px;
+  }
+
+  .onb-card {
+    align-self: center;
+    padding: 32px 20px 24px;
+  }
+
+  .onb-actions {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .onb-actions__spacer {
+    display: none;
+  }
+
+  .onb-card .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onb-step {
+    animation: none;
+  }
+
+  .onb-progress__dot,
+  .theme-toggle::before,
+  .theme-toggle__btn {
+    transition: none;
+  }
 }

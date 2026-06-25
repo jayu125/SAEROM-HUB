@@ -26,9 +26,29 @@
     });
   }
 
+  function notifyBootstrap(data) {
+    if (window.cloudSync && typeof window.cloudSync.onBootstrap === 'function') {
+      window.cloudSync.onBootstrap(data);
+    }
+    return data;
+  }
+
+  function notifyLocalWrite(fnName, result, options) {
+    if (window.cloudSync && typeof window.cloudSync.onLocalWrite === 'function') {
+      window.cloudSync.onLocalWrite(fnName, options || {});
+    }
+    return result;
+  }
+
+  function syncedCall(fnName, args, options) {
+    return call(fnName, args).then(function (result) {
+      return notifyLocalWrite(fnName, result, options);
+    });
+  }
+
   var api = {
     getBootstrap: function () {
-      return call('getBootstrap');
+      return call('getBootstrap').then(notifyBootstrap);
     },
     listApps: function () {
       return call('listApps');
@@ -43,7 +63,7 @@
       return call('fetchIconData', [iconUrl]);
     },
     createUserApp: function (input) {
-      return call('createUserApp', [input || {}]);
+      return syncedCall('createUserApp', [input || {}]);
     },
 
     getCurrentUser: function () {
@@ -52,21 +72,21 @@
     recordAppLaunch: function (appId) {
       return call('recordAppLaunch', [appId]);
     },
-    updateUserSettings: function (patch) {
-      return call('updateUserSettings', [patch]);
+    updateUserSettings: function (patch, options) {
+      return syncedCall('updateUserSettings', [patch], options);
     },
     completeOnboarding: function (initial) {
-      return call('completeOnboarding', [initial]);
+      return syncedCall('completeOnboarding', [initial]);
     },
     resetOnboarding: function () {
-      return call('resetOnboarding');
+      return syncedCall('resetOnboarding');
     },
 
     getUserLayout: function () {
       return call('getUserLayout');
     },
-    saveUserLayout: function (items) {
-      return call('saveUserLayout', [items]);
+    saveUserLayout: function (items, options) {
+      return syncedCall('saveUserLayout', [items], options);
     },
 
     adminListApps: function () {
@@ -106,9 +126,9 @@
 
     uploadBackground: function (dataUrl, name, originalDataUrl) {
       if (dataUrl && typeof dataUrl === 'object') {
-        return call('uploadBackground', [dataUrl]);
+        return syncedCall('uploadBackground', [dataUrl]);
       }
-      return call('uploadBackground', [
+      return syncedCall('uploadBackground', [
         {
           dataUrl: dataUrl,
           name: name || '',
@@ -117,7 +137,16 @@
       ]);
     },
     removeBackground: function () {
-      return call('removeBackground');
+      return syncedCall('removeBackground');
+    },
+    setCurrentUserEmail: function (email) {
+      return call('setCurrentUserEmail', [email]);
+    },
+    exportCloudManifest: function () {
+      return call('exportCloudManifest');
+    },
+    importCloudManifest: function (manifest) {
+      return call('importCloudManifest', [manifest]);
     },
   };
 

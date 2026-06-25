@@ -25,6 +25,7 @@
     bindNameField();
     bindThemeToggle();
     bindSettingsTabs();
+    bindCloudSyncSection();
     bindDesktopChromeSection();
     bindPendingBar();
     bindActions();
@@ -186,6 +187,142 @@
         });
       });
     });
+  }
+
+  function bindCloudSyncSection() {
+    var card = $('[data-cloud-sync-card]');
+    if (!card) return;
+    var enabledInput = $('[data-cloud-config-enabled]', card);
+    var fieldNames = [
+      'apiKey',
+      'authDomain',
+      'projectId',
+      'appId',
+      'storageBucket',
+    ];
+
+    function formatStamp(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      if (!Number.isFinite(d.getTime())) return '';
+      return d.toLocaleString('ko-KR', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+
+    function readConfigDraft() {
+      var firebase = {};
+      fieldNames.forEach(function (name) {
+        var input = $('[data-cloud-config-field="' + name + '"]', card);
+        firebase[name] = input ? String(input.value || '').trim() : '';
+      });
+      return {
+        enabled: !!(enabledInput && enabledInput.checked),
+        provider: 'firebase',
+        firebase: firebase,
+      };
+    }
+
+    function renderConfigForm() {
+      if (!window.cloudConfigStore || typeof window.cloudConfigStore.getConfig !== 'function') {
+        return;
+      }
+      var cfg = window.cloudConfigStore.getConfig();
+      if (enabledInput) enabledInput.checked = !!cfg.enabled;
+      fieldNames.forEach(function (name) {
+        var input = $('[data-cloud-config-field="' + name + '"]', card);
+        if (input) input.value = (cfg.firebase && cfg.firebase[name]) || '';
+      });
+    }
+
+    function renderCloudState(s) {
+      s = s || {};
+      var status = s.status || 'disabled';
+      card.dataset.status = status;
+      var title = $('[data-cloud-sync-title]');
+      var message = $('[data-cloud-sync-message]');
+      var user = s.user;
+      if (title) {
+        if (status === 'disabled') title.textContent = '로컬 전용';
+        else if (status === 'not-configured') title.textContent = '설정 필요';
+        else if (status === 'signed-out') title.textContent = '로그인 필요';
+        else if (status === 'syncing') title.textContent = '동기화 중';
+        else if (user && user.email) title.textContent = user.email;
+        else title.textContent = '클라우드 연결됨';
+      }
+      if (message) {
+        var text = s.message || '';
+        var stamp = formatStamp(s.lastSyncedAt);
+        if (stamp) text += (text ? ' ' : '') + '마지막 동기화 ' + stamp;
+        message.textContent = text;
+      }
+      var disabled = status === 'disabled' || status === 'not-configured';
+      ['cloud-signin', 'cloud-pull', 'cloud-push', 'cloud-signout'].forEach(function (action) {
+        var btn = card.querySelector('[data-action="' + action + '"]');
+        if (btn) btn.disabled = disabled || status === 'syncing';
+      });
+    }
+
+    if (window.cloudSync && typeof window.cloudSync.subscribe === 'function') {
+      window.cloudSync.subscribe(renderCloudState);
+    } else {
+      renderCloudState({ status: 'disabled', message: '클라우드 모듈을 불러오지 못했어요.' });
+    }
+
+    document.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-action]');
+      if (!btn || !card.contains(btn)) return;
+      var action = btn.dataset.action;
+      if (action === 'cloud-signin') {
+        if (!window.cloudSync) return;
+        window.cloudSync.signIn().catch(function (err) {
+          toast('로그인 실패: ' + ((err && err.message) || ''), true);
+        });
+      } else if (action === 'cloud-signout') {
+        if (!window.cloudSync) return;
+        window.cloudSync.signOut().catch(function (err) {
+          toast('로그아웃 실패: ' + ((err && err.message) || ''), true);
+        });
+      } else if (action === 'cloud-push') {
+        if (!window.cloudSync) return;
+        window.cloudSync.pushNow('manual').then(
+          function () { toast('클라우드에 저장했어요'); },
+          function (err) { toast('동기화 실패: ' + ((err && err.message) || ''), true); },
+        );
+      } else if (action === 'cloud-pull') {
+        if (!window.cloudSync) return;
+        window.cloudSync.pullNow().then(
+          function () { toast('서버 명세서를 확인했어요'); },
+          function (err) { toast('가져오기 실패: ' + ((err && err.message) || ''), true); },
+        );
+      } else if (action === 'cloud-config-save') {
+        if (!window.cloudConfigStore || typeof window.cloudConfigStore.saveConfig !== 'function') {
+          toast('클라우드 설정 저장기를 찾지 못했어요.', true);
+          return;
+        }
+        window.cloudConfigStore.saveConfig(readConfigDraft());
+        toast('클라우드 설정을 저장했어요. 다시 불러옵니다.');
+        setTimeout(function () {
+          window.location.reload();
+        }, 300);
+      } else if (action === 'cloud-config-reset') {
+        if (!window.cloudConfigStore || typeof window.cloudConfigStore.resetConfig !== 'function') {
+          toast('클라우드 설정 초기화기를 찾지 못했어요.', true);
+          return;
+        }
+        window.cloudConfigStore.resetConfig();
+        toast('클라우드 설정을 초기화했어요. 다시 불러옵니다.');
+        setTimeout(function () {
+          window.location.reload();
+        }, 300);
+      }
+    });
+
+    renderConfigForm();
   }
 
   // ---------- 앱/위젯 스타일 ----------
@@ -572,8 +709,24 @@
     }
     if (thumbImg) {
       if (url) {
-        thumbImg.src = url;
-        thumbImg.hidden = false;
+        if (
+          isIdbRef(url) &&
+          window.assetStore &&
+          typeof window.assetStore.getObjectUrl === 'function'
+        ) {
+          window.assetStore.getObjectUrl(stripIdbRef(url)).then(function (resolved) {
+            if (!resolved) {
+              thumbImg.removeAttribute('src');
+              thumbImg.hidden = true;
+              return;
+            }
+            thumbImg.src = resolved;
+            thumbImg.hidden = false;
+          });
+        } else {
+          thumbImg.src = url;
+          thumbImg.hidden = false;
+        }
       } else {
         thumbImg.removeAttribute('src');
         thumbImg.hidden = true;
@@ -1029,7 +1182,20 @@
       bge.cropDirty = false;
       showModalAndSeedEffects();
       bindEvents();
-      loadImageAndInit(url, true);
+      resolveBackgroundDataUrl(url).then(
+        function (resolved) {
+          if (!resolved) {
+            toast('원본 배경 이미지를 찾을 수 없어요', true);
+            close(false);
+            return;
+          }
+          loadImageAndInit(resolved, true);
+        },
+        function () {
+          toast('원본 배경 이미지를 불러올 수 없어요', true);
+          close(false);
+        },
+      );
     }
 
     function replaceFile(file) {
@@ -1138,9 +1304,11 @@
         return blobToDataUrl(bge.fileForUpload);
       }
       var user = state.user || {};
-      if (!user.backgroundOriginalUrl && user.backgroundUrl) {
-        var url = String(user.backgroundUrl || '');
-        if (url.indexOf('data:') === 0) return Promise.resolve(url);
+      if (user.backgroundOriginalUrl) {
+        return resolveBackgroundDataUrl(user.backgroundOriginalUrl);
+      }
+      if (user.backgroundUrl) {
+        return resolveBackgroundDataUrl(user.backgroundUrl);
       }
       return Promise.resolve('');
     }
@@ -1192,14 +1360,27 @@
           }
           return getOriginalDataUrlForSave().then(function (originalDataUrl) {
             return Promise.all([
-              window.api.uploadBackground({
-                dataUrl: dataUrl,
-                name: fileName,
-                originalDataUrl: originalDataUrl,
-                originalName: fileName,
-              }),
-              window.api.updateUserSettings(effectsPatch),
-            ]);
+              putBackgroundAssetFromDataUrl('bg_', dataUrl, { name: fileName }),
+              originalDataUrl
+                ? putBackgroundAssetFromDataUrl('bg_src_', originalDataUrl, {
+                    name: fileName,
+                  })
+                : Promise.resolve(''),
+            ]).then(function (keys) {
+              return Promise.all([
+                window.api.uploadBackground({
+                  dataUrl: 'idb:' + keys[0],
+                  name: fileName,
+                  originalDataUrl: keys[1] ? 'idb:' + keys[1] : '',
+                  originalName: fileName,
+                  size: 0,
+                  contentType: '',
+                }),
+                window.api.updateUserSettings(effectsPatch),
+                deleteBackgroundAssetRef((state.user || {}).backgroundUrl),
+                deleteBackgroundAssetRef((state.user || {}).backgroundOriginalUrl),
+              ]);
+            });
           });
         })
         .then(
@@ -1282,9 +1463,13 @@
       var remove = e.target.closest('[data-action="bg-remove"]');
       if (remove) {
         if (!window.confirm('현재 배경 이미지를 제거할까요?')) return;
+        var prevBgUrl = state.user && state.user.backgroundUrl;
+        var prevOriginalUrl = state.user && state.user.backgroundOriginalUrl;
         window.api.removeBackground().then(
           function (res) {
             if (res && res.user) {
+              deleteBackgroundAssetRef(prevBgUrl);
+              deleteBackgroundAssetRef(prevOriginalUrl);
               window.boot.mutateUser(
                 {
                   backgroundFileId: '',
@@ -1382,6 +1567,56 @@
     });
   }
 
+  function isIdbRef(url) {
+    return String(url || '').indexOf('idb:') === 0;
+  }
+
+  function stripIdbRef(url) {
+    return String(url || '').slice(4);
+  }
+
+  function putBackgroundAssetFromDataUrl(prefix, dataUrl, meta) {
+    if (!window.assetStore || typeof window.assetStore.putDataUrl !== 'function') {
+      return Promise.reject(new Error('Asset store is unavailable.'));
+    }
+    var key =
+      prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    return window.assetStore.putDataUrl(key, dataUrl, meta).then(function () {
+      return key;
+    });
+  }
+
+  function deleteBackgroundAssetRef(url) {
+    if (
+      !isIdbRef(url) ||
+      !window.assetStore ||
+      typeof window.assetStore.delete !== 'function'
+    ) {
+      return Promise.resolve();
+    }
+    return window.assetStore.delete(stripIdbRef(url)).catch(function () {});
+  }
+
+  function resolveBackgroundDataUrl(url) {
+    if (!url) return Promise.resolve('');
+    if (isIdbRef(url)) {
+      if (
+        !window.assetStore ||
+        typeof window.assetStore.getDataUrl !== 'function'
+      ) {
+        return Promise.resolve('');
+      }
+      return window.assetStore.getDataUrl(stripIdbRef(url));
+    }
+    if (String(url).indexOf('data:') === 0) return Promise.resolve(String(url));
+    return fetch(url, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('배경 이미지를 불러오지 못했습니다');
+        return res.blob();
+      })
+      .then(blobToDataUrl);
+  }
+
   function buildBackupPayload(user) {
     var payload = {
       chromebookMainSiteSettingsBackup: true,
@@ -1396,20 +1631,15 @@
       return Promise.resolve(payload);
     }
 
-    return fetch(url, { credentials: 'same-origin' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('배경 이미지를 불러오지 못했습니다');
-        return res.blob();
-      })
-      .then(function (blob) {
-        return blobToDataUrl(blob).then(function (dataUrl) {
-          payload.backgroundImage = {
-            present: true,
-            dataUrl: dataUrl,
-            fileName: guessBgFileName(blob.type || ''),
-          };
-          return payload;
-        });
+    return resolveBackgroundDataUrl(url)
+      .then(function (dataUrl) {
+        if (!dataUrl) throw new Error('배경 이미지를 불러오지 못했습니다');
+        payload.backgroundImage = {
+          present: true,
+          dataUrl: dataUrl,
+          fileName: guessBgFileName(''),
+        };
+        return payload;
       })
       .catch(function () {
         /* 이미지 포함 실패 시: 파일 필드 생략 → 가져오기 시 배경 파일은 건드리지 않음 */
@@ -1520,15 +1750,21 @@
     Promise.resolve()
       .then(function () {
         if (bg && bg.present === true && bg.dataUrl) {
-          return window.api.uploadBackground({
-            dataUrl: bg.dataUrl,
-            name:
-              (typeof bg.fileName === 'string' && bg.fileName) ||
-              'imported-background.png',
-            originalDataUrl: bg.dataUrl,
-            originalName:
-              (typeof bg.fileName === 'string' && bg.fileName) ||
-              'imported-background.png',
+          var importedName =
+            (typeof bg.fileName === 'string' && bg.fileName) ||
+            'imported-background.png';
+          return Promise.all([
+            putBackgroundAssetFromDataUrl('bg_', bg.dataUrl, { name: importedName }),
+            putBackgroundAssetFromDataUrl('bg_src_', bg.dataUrl, { name: importedName }),
+          ]).then(function (keys) {
+            return window.api.uploadBackground({
+              dataUrl: 'idb:' + keys[0],
+              name: importedName,
+              originalDataUrl: 'idb:' + keys[1],
+              originalName: importedName,
+              size: 0,
+              contentType: '',
+            });
           });
         }
         if (bg && bg.present === false) {
